@@ -1,0 +1,189 @@
+import { EPS, cameraBasis, normaliseYaw } from './camera';
+import { EngineError, isFiniteNum, isVec3 } from './errors';
+import type { Vec3 } from './types';
+
+export const PEEL_ANGLE_DEG = 22;
+export const PEEL_MS = 350;
+export const RETURN_MS = 300;
+
+const RAD = Math.PI / 180;
+
+export interface PeelPose {
+  position: Vec3;
+  yawDeg: number;
+  pitchDeg: number;
+}
+
+export interface PeelConfig {
+  lockedPose: PeelPose;
+  pivot: Vec3;
+  reducedMotion: boolean;
+}
+
+export type PeelName = 'LOCKED' | 'PEELING' | 'FREE' | 'RETURNING';
+export type PeelAction = 'PREVENT_DEFAULT' | 'PAUSE_VIDEO' | 'RESUME_VIDEO' | 'ORBIT_ON' | 'ORBIT_OFF';
+
+export interface PeelState {
+  name: PeelName;
+  startMs: number | null;
+  startPose: PeelPose | null;
+  wasPlaying: boolean;
+  freePose: PeelPose | null;
+  /** Non-enumerable: the config travels with the state so step(state, event) stays pure. */
+  readonly config: PeelConfig;
+}
+
+export type PeelEvent =
+  | { type: 'contextmenu'; tMs: number; wasPlaying: boolean }
+  | { type: 'escape'; tMs: number }
+  | { type: 'returnButton'; tMs: number }
+  | { type: 'tick'; tMs: number }
+  | { type: 'orbitEnd'; pose: PeelPose };
+
+export interface PeelResult {
+  state: PeelState;
+  pose: PeelPose;
+  actions: PeelAction[];
+}
+
+const ease = (u: number): number => 1 - Math.pow(1 - Math.min(1, Math.max(0, u)), 3);
+const copyPose = (p: PeelPose): PeelPose => ({ position: [...p.position] as Vec3, yawDeg: p.yawDeg, pitchDeg: p.pitchDeg });
+
+function make(
+  config: PeelConfig,
+  s: { name: PeelName; startMs: number | null; startPose: PeelPose | null; wasPlaying: boolean; freePose: PeelPose | null },
+): PeelState {
+  const st = { ...s } as PeelState;
+  Object.defineProperty(st, 'config', { value: config, enumerable: false });
+  return st;
+}
+
+export function createPeel(config: PeelConfig): PeelState {
+  const lp = config?.lockedPose;
+  if (!lp || !isVec3(lp.position) || !isFiniteNum(lp.yawDeg) || !isFiniteNum(lp.pitchDeg) || !isVec3(config.pivot)) {
+    throw new EngineError('PIVOT_OFF_AXIS', 'config shape');
+  }
+  const { forward } = cameraBasis({ yawDeg: normaliseYaw(lp.yawDeg), pitchDeg: lp.pitchDeg });
+  const dir = [0, 1, 2].map((i) => config.pivot[i] - lp.position[i]);
+  const len = Math.hypot(dir[0], dir[1], dir[2]);
+  if (len === 0) throw new EngineError('PIVOT_OFF_AXIS', 'pivot equals camera position');
+  const dot = dir[0] * forward[0] + dir[1] * forward[1] + dir[2] * forward[2];
+  if (dot <= 0) throw new EngineError('PIVOT_OFF_AXIS', 'pivot behind the camera');
+  const cross = Math.hypot(
+    dir[1] * forward[2] - dir[2] * forward[1],
+    dir[2] * forward[0] - dir[0] * forward[2],
+    dir[0] * forward[1] - dir[1] * forward[0],
+  );
+  const angleDeg = Math.atan2(cross, dot) / RAD;
+  if (angleDeg > 1 + EPS) throw new EngineError('PIVOT_OFF_AXIS', `${angleDeg} degrees off axis`);
+  return make(config, { name: 'LOCKED', startMs: null, startPose: null, wasPlaying: false, freePose: null });
+}
+
+/** Locked pose turned about the vertical axis through the pivot by `aDeg`. */
+function peelPose(c: PeelConfig, aDeg: number): PeelPose {
+  const a = aDeg * RAD, ca = Math.cos(a), sa = Math.sin(a);
+  const lp = c.lockedPose;
+  const rx = lp.position[0] - c.pivot[0], rz = lp.position[2] - c.pivot[2];
+  return {
+    position: [c.pivot[0] + rx * ca + rz * sa, lp.position[1], c.pivot[2] - rx * sa + rz * ca],
+    yawDeg: normaliseYaw(lp.yawDeg + aDeg),
+    pitchDeg: lp.pitchDeg,
+  };
+}
+
+function returnPose(c: PeelConfig, from: PeelPose, elapsed: number): PeelPose {
+  const w = ease(elapsed / RETURN_MS);
+  const L = c.lockedPose;
+  const turn = normaliseYaw(L.yawDeg - from.yawDeg);
+  return {
+    position: [0, 1, 2].map((i) => from.position[i] + w * (L.position[i] - from.position[i])) as Vec3,
+    yawDeg: normaliseYaw(from.yawDeg + w * turn),
+    pitchDeg: from.pitchDeg + w * (L.pitchDeg - from.pitchDeg),
+  };
+}
+
+/** Pose of a state at time tMs. */
+function poseOf(s: PeelState, tMs: number): PeelPose {
+  const c = s.config;
+  const elapsed = Math.max(0, tMs - (s.startMs ?? tMs));
+  switch (s.name) {
+    case 'LOCKED':
+      return copyPose(c.lockedPose);
+    case 'PEELING':
+      return peelPose(c, PEEL_ANGLE_DEG * ease(elapsed / PEEL_MS));
+    case 'FREE':
+      return copyPose(s.freePose ?? peelPose(c, PEEL_ANGLE_DEG));
+    case 'RETURNING':
+      return returnPose(c, s.startPose as PeelPose, elapsed);
+  }
+}
+
+/** Pure. Applies the time rule first (as a tick), then the event. */
+export function step(state: PeelState, event: PeelEvent): PeelResult {
+  const c = state.config;
+  const actions: PeelAction[] = [];
+  let s = state;
+
+  if (event.type !== 'orbitEnd') {
+    const elapsed = Math.max(0, event.tMs - (s.startMs ?? event.tMs));
+    if (s.name === 'PEELING' && elapsed >= PEEL_MS) {
+      const end = peelPose(c, PEEL_ANGLE_DEG);
+      s = make(c, { ...s, name: 'FREE', freePose: end });
+      actions.push('ORBIT_ON');
+    } else if (s.name === 'RETURNING' && elapsed >= RETURN_MS) {
+      s = make(c, { name: 'LOCKED', startMs: null, startPose: null, wasPlaying: s.wasPlaying, freePose: null });
+      if (s.wasPlaying) actions.push('RESUME_VIDEO');
+    }
+  }
+
+  const done = (next: PeelState, tMs: number): PeelResult => ({ state: next, pose: poseOf(next, tMs), actions });
+
+  if (event.type === 'orbitEnd') {
+    if (s.name === 'FREE') {
+      const next = make(c, { ...s, freePose: copyPose(event.pose) });
+      return { state: next, pose: copyPose(event.pose), actions };
+    }
+    // Ignored. shortcut: no clock on orbitEnd, so a PEELING/RETURNING pose is reported at elapsed 0.
+    return { state: s, pose: poseOf(s, s.startMs ?? 0), actions };
+  }
+
+  const t = event.tMs;
+  switch (event.type) {
+    case 'tick':
+      return done(s, t);
+
+    case 'contextmenu':
+      if (s.name === 'LOCKED') {
+        actions.push('PREVENT_DEFAULT', 'PAUSE_VIDEO');
+        if (c.reducedMotion) {
+          actions.push('ORBIT_ON');
+          const end = peelPose(c, PEEL_ANGLE_DEG);
+          return done(make(c, { name: 'FREE', startMs: t, startPose: null, wasPlaying: event.wasPlaying, freePose: end }), t);
+        }
+        return done(
+          make(c, { name: 'PEELING', startMs: t, startPose: copyPose(c.lockedPose), wasPlaying: event.wasPlaying, freePose: null }),
+          t,
+        );
+      }
+      actions.push('PREVENT_DEFAULT');
+      return done(s, t);
+
+    case 'escape':
+    case 'returnButton':
+      if (s.name === 'PEELING') {
+        return done(make(c, { ...s, name: 'RETURNING', startMs: t, startPose: poseOf(s, t) }), t);
+      }
+      if (s.name === 'FREE') {
+        actions.push('ORBIT_OFF');
+        if (c.reducedMotion) {
+          if (s.wasPlaying) actions.push('RESUME_VIDEO');
+          return done(
+            make(c, { name: 'LOCKED', startMs: null, startPose: null, wasPlaying: s.wasPlaying, freePose: null }),
+            t,
+          );
+        }
+        return done(make(c, { ...s, name: 'RETURNING', startMs: t, startPose: copyPose(s.freePose as PeelPose) }), t);
+      }
+      return done(s, t); // LOCKED and RETURNING ignore it
+  }
+}

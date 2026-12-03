@@ -1,0 +1,358 @@
+{
+ "format": "vault-sightline-shadow room-shell v1",
+ "units": "metres",
+ "frame": "Three.js right-handed, +Y up, floor y=0; x right, z toward viewer in a top-down view with z drawn downward",
+ "yawConvention": "forward = (-sin(yaw)cos(pitch), sin(pitch), -cos(yaw)cos(pitch)); yaw 0 looks along -Z, positive yaw turns counter-clockwise seen from +Y (same as three.js rotation.y); pitch negative looks down",
+ "pointsTransform": {
+  "description": "scene = scale * R * p_points + translation   (p_points = x,y,z floats from room-scan/points.bin)",
+  "scale": 1.0,
+  "rotation3x3": [
+   [
+    1,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0
+   ],
+   [
+    0,
+    0,
+    1
+   ]
+  ],
+  "translation": [
+   0.62,
+   0.03,
+   1.62
+  ],
+  "scaleRef": {
+   "method": "NOT measured. Door frame top is above the scan (cloud stops at ~1.4 m), so the 2.0 m door rule could not be applied. Kept the scan own guess: phone held 1.5 m above floor. Floor plane at points y = -0.03 lifted to 0. Cross-check: bed top 0.3-0.5 m, desk-chair 0.9 m, both plausible.",
+   "measuredDoorHeightInCloud": null,
+   "factorApplied": 1.0,
+   "basis": "GUESS"
+  },
+  "scaleUncertainty": "+/-20%",
+  "floorPlaneYInPointsFrame": -0.03,
+  "pointsInsideShellPercent": 90.0,
+  "pointsInsideShellPercentFloorTol5cm": 96.0
+ },
+ "shell": {
+  "note": "Raycast against this, not against points. Axis-aligned box room; floor y=0, ceiling at h. Wall planes fitted from point density: left wall x=-0.62 (points frame), back wall z=1.55, door wall z=-1.62; right wall x=2.05 is the weakest (thin points).",
+  "size": [
+   2.67,
+   2.7,
+   3.17
+  ],
+  "min": [
+   0,
+   0,
+   0
+  ],
+  "max": [
+   2.67,
+   2.7,
+   3.17
+  ],
+  "surfaces": {
+   "floor": {
+    "y": 0.0
+   },
+   "ceiling": {
+    "y": 2.7,
+    "basis": "GUESS (never scanned)"
+   },
+   "wallXmin": {
+    "x": 0.0
+   },
+   "wallXmax": {
+    "x": 2.67,
+    "basis": "weak"
+   },
+   "wallZmin": {
+    "z": 0.0,
+    "opening": "door"
+   },
+   "wallZmax": {
+    "z": 3.17
+   }
+  },
+  "doorOpening": {
+   "wall": "z0",
+   "x0": 1.1,
+   "x1": 2.0,
+   "height": 2.0,
+   "basis": "GUESS",
+   "note": "Door opening in the z=0 wall. Position and 0.9 x 2.0 m size are assumed: the scan stops at ~1.4 m, so the frame top was never seen."
+  }
+ },
+ "furniture": [
+  {
+   "id": "bed_a",
+   "label": "Bed (left wall)",
+   "kind": "static",
+   "min": [
+    0.17,
+    0.03,
+    0.22
+   ],
+   "max": [
+    0.87,
+    0.48,
+    2.52
+   ],
+   "basis": "GUESS",
+   "note": "Top height from cloud (~0.3-0.5 m). Footprint partly unseen."
+  },
+  {
+   "id": "bed_b",
+   "label": "Second bed (red plaid)",
+   "kind": "static",
+   "min": [
+    1.97,
+    0.03,
+    0.77
+   ],
+   "max": [
+    2.57,
+    0.28,
+    2.12
+   ],
+   "basis": "GUESS",
+   "note": "Only thinly scanned; extent is a rough guess."
+  },
+  {
+   "id": "wardrobe",
+   "label": "Wardrobe body",
+   "kind": "static",
+   "min": [
+    0.32,
+    0.03,
+    2.67
+   ],
+   "max": [
+    1.47,
+    2.03,
+    3.12
+   ],
+   "basis": "GUESS",
+   "note": "Cloud is cut at ~1.4 m, so the 2.0 m height is assumed. Footprint from the back-wall strip."
+  },
+  {
+   "id": "desk",
+   "label": "Desk",
+   "kind": "static",
+   "min": [
+    1.52,
+    0.03,
+    2.67
+   ],
+   "max": [
+    2.52,
+    0.78,
+    3.12
+   ],
+   "basis": "GUESS",
+   "note": "Top 0.75 m is a typical-desk assumption; footprint from the cloud."
+  },
+  {
+   "id": "chair",
+   "label": "Chair (seat + back)",
+   "kind": "static",
+   "min": [
+    1.52,
+    0.03,
+    2.27
+   ],
+   "max": [
+    1.87,
+    0.93,
+    2.62
+   ],
+   "basis": "GUESS",
+   "note": "One box covering seat and back; occludes like a 0.9 m block."
+  }
+ ],
+ "occluders": [
+  {
+   "id": "wardrobe_door",
+   "label": "Wardrobe door (movable)",
+   "kind": "movable",
+   "basis": "GUESS",
+   "note": "Leaf width 0.55 m, 2.0 m tall, 3 cm thick. Local box is in the pivot frame (x along the closed leaf, z = thickness). Positive rotYDeg turns the leaf from +x towards -z, i.e. into the room.",
+   "pivot": [
+    0.32,
+    0.03,
+    2.67
+   ],
+   "localMin": [
+    0.0,
+    0.0,
+    -0.03
+   ],
+   "localMax": [
+    0.55,
+    2.0,
+    0.0
+   ],
+   "keyframes": [
+    {
+     "t": 0.0,
+     "rotYDeg": 0.0,
+     "pos": [
+      0.32,
+      0.03,
+      2.67
+     ]
+    },
+    {
+     "t": 4.0,
+     "rotYDeg": 100.0,
+     "pos": [
+      0.32,
+      0.03,
+      2.67
+     ]
+    },
+    {
+     "t": 12.0,
+     "rotYDeg": 0.0,
+     "pos": [
+      0.32,
+      0.03,
+      2.67
+     ]
+    }
+   ],
+   "keyframesNote": "Placeholder timeline; replace t values with the real clip times."
+  }
+ ],
+ "cameras": [
+  {
+   "id": "cam1",
+   "label": "CAM 01 - door corner",
+   "position": [
+    0.12,
+    2.6,
+    0.12
+   ],
+   "yawDeg": -112.1,
+   "pitchDeg": -63.9,
+   "rollDeg": 0.0,
+   "fovDeg": 50.0,
+   "resolution": [
+    1280,
+    720
+   ],
+   "basis": "GUESS (mount positions chosen, not measured)"
+  },
+  {
+   "id": "cam2",
+   "label": "CAM 02 - far corner",
+   "position": [
+    2.55,
+    2.6,
+    3.05
+   ],
+   "yawDeg": 59.0,
+   "pitchDeg": -51.9,
+   "rollDeg": 0.0,
+   "fovDeg": 50.0,
+   "resolution": [
+    1280,
+    720
+   ],
+   "basis": "GUESS (mount positions chosen, not measured)"
+  }
+ ],
+ "walkableFloor": {
+  "outer": [
+   [
+    0.25,
+    0.25
+   ],
+   [
+    2.42,
+    0.25
+   ],
+   [
+    2.42,
+    2.92
+   ],
+   [
+    0.25,
+    2.92
+   ]
+  ],
+  "holesRectXZ": [
+   [
+    -0.03,
+    0.02,
+    1.07,
+    2.72
+   ],
+   [
+    1.77,
+    0.57,
+    2.77,
+    2.32
+   ],
+   [
+    0.12,
+    2.47,
+    1.67,
+    3.32
+   ],
+   [
+    1.32,
+    2.47,
+    2.72,
+    3.32
+   ],
+   [
+    1.32,
+    2.07,
+    2.07,
+    2.82
+   ]
+  ],
+  "holesNote": "each hole = [xmin, zmin, xmax, zmax]; wardrobe door swing area is NOT removed (it moves)",
+  "basis": "derived from the guessed proxies"
+ },
+ "coverageCheck": {
+  "note": "floor cells 5 cm, ray vs proxy boxes; \"hands\" = y 1.05 m, \"feet\" = y 0.05 m",
+  "results": {
+   "door0deg_feet": {
+    "walkableCells": 670,
+    "seenByAny": 1.0,
+    "blindCells": 0
+   },
+   "door0deg_hands": {
+    "walkableCells": 670,
+    "seenByAny": 0.928,
+    "blindCells": 48
+   },
+   "door100deg_feet": {
+    "walkableCells": 670,
+    "seenByAny": 1.0,
+    "blindCells": 0
+   },
+   "door100deg_hands": {
+    "walkableCells": 670,
+    "seenByAny": 0.928,
+    "blindCells": 48
+   }
+  }
+ },
+ "guessed": [
+  "scale (+/-20%)",
+  "ceiling height 2.7",
+  "door position/size",
+  "all furniture footprints and heights above ~0.5 m",
+  "right wall x position",
+  "camera mounts",
+  "wardrobe door size and keyframe times"
+ ]
+}

@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "golden-tests-on-engine-save",
+      "trigger": "PostFileSave",
+      "matcher": "(^|[\\\\/])engine[\\\\/].*\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "npm run test:golden"
+      }
+    }
+  ]
+}

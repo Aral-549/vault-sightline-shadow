@@ -1,0 +1,17 @@
+{
+  "name": "vault-sightline-shadow",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test:golden": "vitest run --config vitest.config.ts",
+    "smoke": "tsx engine/smoke.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.9.3",
+    "vitest": "^2.1.9"
+  }
+}

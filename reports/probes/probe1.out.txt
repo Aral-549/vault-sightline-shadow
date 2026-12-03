@@ -1,0 +1,166 @@
+## P1 visibility edges
+P1a corner-only touch (cam (2,2,0) -> (1,0.4,1.8) via corner (1.5,1.2,0.9)) => {"state":"SEEN","blockerId":null}
+P1b point on back face (2,0.5,1.1) from A => {"state":"OUT_OF_FRAME","blockerId":null}
+P1c ray in top face plane => {"state":"SEEN","blockerId":null}
+P1d ray 1e-10 under top face (depth<EPS) => {"state":"SEEN","blockerId":null}
+P1e ray 1e-8 under top face (depth>EPS) => {"state":"BLOCKED","blockerId":"cab"}
+P1f ray within 5e-10 of face x=2.5 inside cab => {"state":"BLOCKED","blockerId":"cab"}
+P1g camera on wall z=0 sees point => {"state":"SEEN","blockerId":null}
+P1h camera at shell corner (0,0,0) yaw 180 point (1,1,1) => {"state":"SEEN","blockerId":null}
+P1i point == camera pos => {"state":"OUT_OF_FRAME","blockerId":null}
+P1j point at shell corner (4,2.5,3) from camera at (2,2,0) => {"state":"SEEN","blockerId":null}
+P1k point 1e-10 outside shell => {"state":"SEEN","blockerId":null}
+P1l point 1e-8 outside shell => {"state":"OUTSIDE_SHELL","blockerId":null}
+P1m camera 1e-10 outside shell => {"state":"SEEN","blockerId":null}
+P1n camera 1e-10 inside cab top (depth<EPS) allowed? => {"state":"BLOCKED","blockerId":"cab"}
+P1o camera on cab face looking INTO cab, point behind (2,0.5,2) => {"state":"BLOCKED","blockerId":"cab"}
+P1p maxRange 0 => THROWS code=CAMERA_INVALID (EngineError: CAMERA_INVALID: camera A)
+P1q maxRange Infinity => THROWS code=CAMERA_INVALID (EngineError: CAMERA_INVALID: camera A)
+P1r point Infinity => THROWS code=POINT_INVALID (EngineError: POINT_INVALID)
+P1s point as string array => THROWS code=POINT_INVALID (EngineError: POINT_INVALID)
+P1t point length 2 => THROWS code=POINT_INVALID (EngineError: POINT_INVALID)
+P1u duplicate proxy id => THROWS code=PROXY_INVALID (EngineError: PROXY_INVALID: proxy cab)
+P1v proxy with both min and localMin => {"state":"SEEN","blockerId":null}
+P1w shell min>max => THROWS code=PROXY_INVALID (EngineError: PROXY_INVALID: shell box)
+P1x camera null => THROWS code=CAMERA_INVALID (EngineError: CAMERA_INVALID: camera undefined)
+P1y world null => THROWS code=CAMERA_INVALID (EngineError: CAMERA_INVALID: camera undefined)
+P1z seenBy cameras not array => THROWS code=CAMERA_INVALID (EngineError: CAMERA_INVALID: cameras is not a list)
+P1aa two proxies same entry t (smallest id) => {"state":"BLOCKED","blockerId":"a"}
+P1ab INSIDE two proxies overlap -> smallest id => {"state":"INSIDE","blockerId":"a"}
+P1ac cameras order cam10/cam2 => ["cam10","cam2"]
+## P2 door / hands inside wardrobe door (real data)
+door t=0 rot=0.000 pivot=[0.32,0.03,2.67]
+door t=7900 rot=100.000 pivot=[0.32,0.03,2.67]
+door t=12000 rot=100.000 pivot=[0.32,0.03,2.67]
+P2 hand inside door leaf, t=0 => {"state":"INSIDE","blockerId":"wardrobe_door"}
+P2 observe hands inside leaf t=0 => {"hands":{"seen":false,"cameras":[]},"hpc":[{"camId":"cam1","state":"INSIDE","distance":3.0234293443042453,"blockerId":"wardrobe_door"},{"camId":"cam2","state":"INSIDE","distance":2.5190920983560723,"blockerId":"wardrobe_door"}]}
+P2 hand inside door leaf, t=7900 => {"state":"INSIDE","blockerId":"wardrobe_door"}
+P2 observe hands inside leaf t=7900 => {"hands":{"seen":false,"cameras":[]},"hpc":[{"camId":"cam1","state":"INSIDE","distance":2.7527089558550752,"blockerId":"wardrobe_door"},{"camId":"cam2","state":"INSIDE","distance":2.8623777666227515,"blockerId":"wardrobe_door"}]}
+P2 hand inside door leaf, t=12000 => {"state":"INSIDE","blockerId":"wardrobe_door"}
+P2 observe hands inside leaf t=12000 => {"hands":{"seen":false,"cameras":[]},"hpc":[{"camId":"cam1","state":"INSIDE","distance":2.7527089558550752,"blockerId":"wardrobe_door"},{"camId":"cam2","state":"INSIDE","distance":2.8623777666227515,"blockerId":"wardrobe_door"}]}
+P2 runScenario real => [["subject_a","BLIND_SPOT_GAP",7900,11600,"wardrobe"],["subject_b","SUBJECT_UNOBSERVED",21400,24800,"NO_COVERAGE"]]
+## P3 runScenario input abuse
+P3a wrong basis => THROWS code=SCALE_MISMATCH (EngineError: SCALE_MISMATCH: 1/GUESS vs 1/MEASURED)
+P3b scenario no scaleRef => THROWS code=SCALE_MISSING (EngineError: SCALE_MISSING: scenario has no scaleRef)
+P3b2 scenario undefined => THROWS code=SCALE_MISSING (EngineError: SCALE_MISSING: scenario has no scaleRef)
+P3b3 scene undefined => THROWS code=SCALE_MISSING (EngineError: SCALE_MISSING: scene has no scaleRef)
+P3c empty frames => {"subjects":[{"id":"S","spans":[]}],"events":[]}
+P3c2 subjects undefined => {"subjects":[],"events":[]}
+P3d unsorted t => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: subject S: tMs not strictly increasing)
+P3e duplicate t => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: subject S: tMs not strictly increasing)
+P3f t as string => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: subject S: frame t)
+P3g t NaN => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: subject S: frame t)
+P3h t missing => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: subject S: frame t)
+P3i frame null => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: subject S: frame t)
+P3j floorPos NaN => THROWS code=SUBJECT_INVALID (EngineError: SUBJECT_INVALID: floorPos)
+P3k handsWorld missing => THROWS code=SUBJECT_INVALID (EngineError: SUBJECT_INVALID: handsWorld)
+P3l hz 15 (dt 67) 4 frames at k/15 => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: subject S: step 66 ms is below dtMs 67)
+P3m hz 7 => {"subjects":[{"id":"S","spans":[{"frames":[{"tMs":0,"observed":true,"groupsSeen":3,"pin":null},{"tMs":143,"observed":true,"groupsSeen":3,"pin":null},{"tMs":286,"observed":true,"groupsSeen":3,"pin":null},{"tMs":429,"observed":true,"groupsSeen":3,"pin":null}],"events":[]}]}],"events":[]}
+P3n hz 0 => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: hz)
+P3o hz "10" => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: hz)
+P3p hz 3000 => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: hz)
+P3q hz Infinity => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: hz)
+P3r subject id missing => 0
+P3s duplicate subject ids => 2
+P3t subject entirely outside shell => {"subjects":[{"id":"S","spans":[]}],"events":[]}
+P3u floorPos y negative -0.03 => {"subjects":[{"id":"S","spans":[]}],"events":[]}
+P3v frame with extra huge gap (new span) => {"subjects":[{"id":"S","spans":[{"frames":[{"tMs":0,"observed":true,"groupsSeen":3,"pin":null}],"events":[]},{"frames":[{"tMs":5000,"observed":true,"groupsSeen":3,"pin":null}],"events":[]}]}],"events":[]}
+P3w camera outside + subject invalid -> which code? => THROWS code=CAMERA_OUTSIDE_SHELL (EngineError: CAMERA_OUTSIDE_SHELL: cam1)
+P3x camera outside + hz missing -> which code? => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: hz)
+P3y scene NaN camera, scale ok => THROWS code=CAMERA_INVALID (EngineError: CAMERA_INVALID: camera cam1)
+P3z scenario occluder keyframes unsorted => THROWS code=OCCLUDER_INVALID (EngineError: OCCLUDER_INVALID: wardrobe_door: keyframe)
+P3aa occluder keyframe rotYDeg NaN => THROWS code=OCCLUDER_INVALID (EngineError: OCCLUDER_INVALID: wardrobe_door: keyframe)
+P3ab scenario.occluders pivot differs from keyframe pos => THROWS code=OCCLUDER_INVALID (EngineError: OCCLUDER_INVALID: wardrobe_door: keyframe)
+## P4 loaders
+P4a loadScene(null) => THROWS code=NO_CODE (TypeError: Cannot read properties of null (reading 'cameras'))
+P4b loadScene({}) => {"shell":{},"proxies":[],"occluders":[],"cameras":[],"holes":[]}
+P4c cameras string => THROWS code=NO_CODE (TypeError: (json.cameras ?? []).map is not a function)
+P4d loadScenario(null) => THROWS code=NO_CODE (TypeError: Cannot read properties of null (reading 'hz'))
+P4e loadScene camera w/o fovDeg => THROWS code=CAMERA_INVALID (EngineError: CAMERA_INVALID: camera cam1)
+P4f loadScene resolution [1280, "720"] => THROWS code=CAMERA_INVALID (EngineError: CAMERA_INVALID: camera cam1)
+P4g loadScene without shell => THROWS code=PROXY_INVALID (EngineError: PROXY_INVALID: shell box)
+## P5 gaps
+P5a entry null => THROWS code=NO_CODE (TypeError: Cannot read properties of null (reading 'state'))
+P5b options null => THROWS code=NO_CODE (TypeError: Cannot read properties of null (reading 'dtMs'))
+P5c BLOCKED with blockerId null (4 samples) => ["NO_COVERAGE","cab"]
+P5d entry state typo => ["NO_COVERAGE","cab"]
+P5e distance NaN => ["cab","cab"]
+P5f observed as number 1 => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: sample 0: flags)
+P5g options.dtMs 0 => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: dtMs)
+P5h options.dtMs 100 but samples step 200 => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: sample 1: step is not 100 ms)
+P5i negative tMs => 2
+P5j gap pin uses handsMean of prev even if one hand unseen (documented) => [1,1,1]
+P5k samples with huge count 100k => [0,11]
+P5l event type order sort with subjectId => ["BLIND_SPOT_GAP","SUBJECT_UNOBSERVED"]
+P5m pinPositions floorPos NaN => [null,[null,0,0]]
+P5n pinPositions null series => THROWS code=NO_CODE (TypeError: Cannot read properties of null (reading 'map'))
+P5o pinPositions observed non-boolean => [null,[1,0,1]]
+## P6 observe
+P6a subject outside shell => [false,0,"OUT_OF_FRAME"]
+P6b camera outside + subject invalid => THROWS code=CAMERA_OUTSIDE_SHELL (EngineError: CAMERA_OUTSIDE_SHELL: X)
+P6c no cameras => [false,0,[]]
+P6d frame null => THROWS code=SUBJECT_INVALID (EngineError: SUBJECT_INVALID: floorPos)
+P6e headWorld NaN => THROWS code=SUBJECT_INVALID (EngineError: SUBJECT_INVALID: headWorld)
+P6f floorPos.y=1 shifts head => {"seen":false,"cameras":[]}
+P6g one hand only seen=> hands group seen; which hand reported? => {"hands":{"seen":true,"cameras":["A"]},"keys":["observed","groupsSeen","head","torso","hands","handsPerCamera","subjectPerCamera","handsMean"]}
+P6h summariseCamera tie => {"camId":"A","state":"BLOCKED","distance":1.4142,"blockerId":"door"}
+P6i summariseCamera #12 => {"camId":"A","state":"INSIDE","distance":2.136,"blockerId":"cart"}
+P6j summariseCamera #14 => {"camId":"A","state":"OUT_OF_FRAME","distance":3,"blockerId":null}
+## P7 coverage
+P7a hole with NaN => [0,16]
+P7b hole reversed (min>max) => [0,16]
+P7c hole length 3 => [0,16]
+P7d holes not an array => THROWS code=NO_CODE (TypeError: holes.some is not a function)
+P7e shell lower than 1.05 (max y 1.0) => [16,0,100]
+P7f cam sees hand plane outside shell? => [16,0,16]
+P7g floorRect NaN => THROWS code=FLOOR_NOT_RECT (EngineError: FLOOR_NOT_RECT: floorRect min/max)
+P7h floorRect undefined, floorOuter undefined => THROWS code=FLOOR_NOT_RECT (EngineError: FLOOR_NOT_RECT: need 4 corners)
+P7i floorRect huge 1000x1000 timing => 1099
+P7j summarise(5,3) => {"visiblePct":166.7,"mutualBlindPct":-66.7,"mutualBlindAreaM2":-0.12}
+P7k summarise(-1,3) => {"visiblePct":-33.3,"mutualBlindPct":133.3,"mutualBlindAreaM2":0.25}
+P7l summarise(NaN,3) => {"visiblePct":null,"mutualBlindPct":null,"mutualBlindAreaM2":null}
+P7m summarise(0,0) => THROWS code=GRID_EMPTY (EngineError: GRID_EMPTY: total is 0)
+P7n summarise(1.5,3) => {"visiblePct":50,"mutualBlindPct":50,"mutualBlindAreaM2":0.09}
+P7o triangle floorOuter => THROWS code=FLOOR_NOT_RECT (EngineError: FLOOR_NOT_RECT: need 4 corners)
+P7p floorOuter degenerate 4 identical corners => THROWS code=FLOOR_NOT_RECT (EngineError: FLOOR_NOT_RECT)
+P7q floorOuter rotated square => THROWS code=FLOOR_NOT_RECT (EngineError: FLOOR_NOT_RECT)
+P7r floorOuter order self-crossing (bowtie) same 4 corners => 16
+P7s floorOuter L-shape 4 pts? 5 pts => THROWS code=FLOOR_NOT_RECT (EngineError: FLOOR_NOT_RECT: need 4 corners)
+P7t cameras param null => {"floor":{"gridPoints":16,"excludedHole":0,"excludedSolid":0,"total":16,"seen":0,"visiblePct":0,"mutualBlindPct":100,"mutualBlindAreaM2":1},"hand":{"gridPoints":16,"excludedHole":0,"excludedSolid":0,"total":16,"seen":0,"visiblePct":0,"mutualBlindPct":100,"mutualBlindAreaM2":1}}
+P7u real coverage 2 cams door open at 100deg vs closed => THROWS code=OCCLUDER_INVALID (EngineError: OCCLUDER_INVALID: wardrobe_door: keyframe)
+## P8 rounding brute force summarise(seen,total) vs exact rational half-up
+P8 mismatches: 0
+## P9 peel
+P9a createPeel(null) => THROWS code=PIVOT_OFF_AXIS (EngineError: PIVOT_OFF_AXIS: config shape)
+P9b createPeel pivot NaN => THROWS code=PIVOT_OFF_AXIS (EngineError: PIVOT_OFF_AXIS: config shape)
+P9c createPeel pitch +90 pivot straight up => {"name":"LOCKED","startMs":null,"startPose":null,"wasPlaying":false,"freePose":null}
+P9d unknown event => undefined
+P9e event null => THROWS code=NO_CODE (TypeError: Cannot read properties of null (reading 'type'))
+P9f contextmenu tMs NaN then ticks => ["PEELING",{"position":[null,2,null],"yawDeg":null,"pitchDeg":-30}]
+P9g tick tMs NaN while PEELING => ["PEELING",[null,2,null]]
+P9h tick tMs undefined while PEELING => ["PEELING",[null,2,null]]
+P9i tMs float 1000.5 => 1000.5
+P9j orbitEnd pose missing in FREE => THROWS code=NO_CODE (TypeError: Cannot read properties of undefined (reading 'position'))
+P9k orbitEnd NaN pose then Esc => {"position":[null,0,0],"yawDeg":0,"pitchDeg":0}
+P9l state after JSON roundtrip => THROWS code=NO_CODE (TypeError: Cannot read properties of undefined (reading 'lockedPose'))
+P9m state spread {...st} => THROWS code=NO_CODE (TypeError: Cannot read properties of undefined (reading 'lockedPose'))
+P9n structuredClone(state) => THROWS code=NO_CODE (TypeError: Cannot read properties of undefined (reading 'lockedPose'))
+P9o state null => THROWS code=NO_CODE (TypeError: Cannot read properties of null (reading 'config'))
+P9p wasPlaying undefined in contextmenu => []
+P9q reducedMotion string "false" => "FREE"
+P9r purity: frozen state + event => "PEELING"
+P9s state mutation check => true
+P9t config mutation after create leaks => "FREE"
+P9u tick in LOCKED returns pose copy (aliasing) => 4
+P9v contextmenu during RETURNING after >=300ms elapsed (time rule first) => ["PEELING",["RESUME_VIDEO","PREVENT_DEFAULT","PAUSE_VIDEO"]]
+P9w pivot at exactly 1deg+1e-12 => "LOCKED"
+## P10 scale guard
+P10a basis number => THROWS code=SCALE_INVALID (EngineError: SCALE_INVALID: scaleRef)
+P10b factor Infinity => THROWS code=SCALE_INVALID (EngineError: SCALE_INVALID: scaleRef)
+P10c scene.scale string => THROWS code=SCALE_INVALID (EngineError: SCALE_INVALID: scene.scale differs from scene factorApplied)
+P10d scene.scale null (ignored?) => undefined
+P10e scaleRef array => THROWS code=SCALE_INVALID (EngineError: SCALE_INVALID: scaleRef)
+P10f scaleRef string => THROWS code=SCALE_INVALID (EngineError: SCALE_INVALID: scaleRef)
+P10g scene invalid, scenario missing -> MISSING first => THROWS code=SCALE_MISSING (EngineError: SCALE_MISSING: scenario has no scaleRef)
+P10h case-different basis => THROWS code=SCALE_MISMATCH (EngineError: SCALE_MISMATCH: 1/guess vs 1/GUESS)
+P10i -0 vs 0 factor => THROWS code=SCALE_INVALID (EngineError: SCALE_INVALID: scaleRef)

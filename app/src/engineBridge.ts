@@ -1,0 +1,183 @@
+// The one place the app talks to engine/. Everything here only converts data and calls engine functions.
+// No visibility rule is written here. An engine error is kept as an error: it is never shown as "not visible" or "0 %".
+import {
+  EngineError, checkPlacement, computeCoverage, insideAnyProxy, loadScenario, loadScene, observePrepared, occluderProxy,
+  pointStatePrepared, prepareProxies, runScenario, validateCameras,
+  type CoverageResult, type GapEvent, type OrientedProxy, type PreparedProxy, type RunResult, type Scenario, type Scene,
+} from '@engine';
+
+type Vec3 = [number, number, number];
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Json = Record<string, any>;
+
+export interface EngineErr { code: string; message: string }
+export const toErr = (e: unknown): EngineErr =>
+  e instanceof EngineError ? { code: e.code, message: e.message } : { code: 'APP_ERROR', message: String(e) };
+
+export const CELL = 0.05; // m, shadow texture cell (the engine coverage grid is 0.25 m and is separate)
+
+export interface Surface {
+  id: string;
+  origin: Vec3; u: Vec3; v: Vec3; normal: Vec3;
+  nu: number; nv: number;
+  sampleLift: number; drawLift: number;
+}
+
+export interface Shadow { data: Uint8Array; nu: number; nv: number; unseen: number; total: number }
+
+export interface FrameInfo {
+  tMs: number; observed: boolean; handsSeen: boolean; floorPos: Vec3; pin: Vec3 | null;
+}
+
+export type SubjectState =
+  | { kind: 'seen'; handsSeen: boolean }
+  | { kind: 'unseen'; pin: Vec3 | null }
+  | { kind: 'absent' };
+
+const cells = (len: number) => Math.max(1, Math.round(len / CELL));
+
+export class EngineModel {
+  scene: Scene;
+  scenario: Scenario | null;
+  run: RunResult | null = null;
+  runError: EngineErr | null = null;
+  dtMs = 100;
+  frames = new Map<string, FrameInfo[]>();
+  surfaces: Surface[];
+  private cams: ReturnType<typeof validateCameras>;
+  private fixed: PreparedProxy[];
+  private cache = new Map<number, PreparedProxy[]>();
+  private scenOccs;
+
+  /** Throws EngineError for a bad scene or camera (CAMERA_INVALID, CAMERA_OUTSIDE_SHELL, ...). */
+  constructor(shellJson: Json, scenarioJson: Json | null, cameras: Json[]) {
+    this.scene = loadScene({ ...shellJson, cameras });
+    this.scenario = scenarioJson ? loadScenario(scenarioJson) : null;
+    this.cams = validateCameras(this.scene.cameras);
+    this.fixed = prepareProxies(this.scene.proxies);
+    // Without a scenario the shell's own placeholder door keyframes are used (looks only).
+    this.scenOccs = this.scenario?.occluders ?? this.scene.occluders.map((o) => ({ id: o.id, pivot: o.shellPivot, keyframes: o.keyframes ?? [] }));
+    this.surfaces = this.makeSurfaces();
+    // Placement check at t = 0 so a bad camera is reported now, with its code.
+    checkPlacement(this.cams, this.scene.shell, this.proxiesAt(0));
+    if (this.scenario) this.runAll();
+  }
+
+  private runAll() {
+    try {
+      this.run = runScenario(this.scene, this.scenario as Scenario);
+    } catch (e) {
+      this.runError = toErr(e); // for example SCALE_MISMATCH: no subject is drawn at all
+      return;
+    }
+    this.dtMs = Math.round(1000 / (this.scenario?.hz ?? 10));
+    for (const s of this.run.subjects) {
+      const raw = new Map((this.scenario?.subjects.find((x) => x.id === s.id)?.frames ?? []).map((f) => [Math.round(f.t * 1000), f]));
+      const out: FrameInfo[] = [];
+      for (const span of s.spans) {
+        for (const f of span.frames) {
+          const sf = raw.get(f.tMs);
+          if (!sf) continue;
+          const o = observePrepared(sf, this.cams, this.scene.shell, this.proxiesAt(f.tMs));
+          out.push({ tMs: f.tMs, observed: f.observed, handsSeen: o.hands.seen, floorPos: sf.floorPos, pin: f.pin ? f.pin.pos : null });
+        }
+      }
+      this.frames.set(s.id, out);
+    }
+  }
+
+  /** Fixed furniture plus every occluder posed at tMs. */
+  proxiesAt(tMs: number): PreparedProxy[] {
+    let p = this.cache.get(tMs);
+    if (!p) {
+      const posed = this.scene.occluders.map((s) => occluderProxy(s, this.scenOccs.find((o) => o.id === s.id), tMs));
+      p = [...this.fixed, ...prepareProxies(posed)];
+      this.cache.set(tMs, p);
+    }
+    return p;
+  }
+
+  posedOccluders(tMs: number): OrientedProxy[] {
+    return this.scene.occluders.map((s) => occluderProxy(s, this.scenOccs.find((o) => o.id === s.id), tMs));
+  }
+
+  /** Changes when a moving occluder moves by about 1 degree: the shadow only needs a rebuild then. */
+  doorSignature(tMs: number): string {
+    return this.posedOccluders(tMs).map((o) => `${o.id}:${Math.round(o.rotYDeg)}:${o.pivot.map((v) => v.toFixed(2)).join(',')}`).join('|');
+  }
+
+  events(): GapEvent[] { return this.run?.events ?? []; }
+
+  /** What the engine says about one subject at time t (seconds). A body needs both neighbouring samples observed. */
+  subjectState(id: string, tSec: number): SubjectState {
+    const fr = this.frames.get(id);
+    if (!fr || !fr.length) return { kind: 'absent' };
+    const tMs = tSec * 1000;
+    let lo = 0, hi = fr.length - 1;
+    if (tMs < fr[0].tMs || tMs > fr[hi].tMs + 1e-6) return { kind: 'absent' };
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (fr[m].tMs <= tMs) lo = m; else hi = m - 1; }
+    const cur = fr[lo];
+    const next = lo + 1 < fr.length && fr[lo + 1].tMs - cur.tMs === this.dtMs ? fr[lo + 1] : null;
+    if (!cur.observed) return { kind: 'unseen', pin: cur.pin };
+    if (next && !next.observed) return { kind: 'unseen', pin: cur.floorPos };
+    return { kind: 'seen', handsSeen: cur.handsSeen && (next ? next.handsSeen : true) };
+  }
+
+  /** Coverage at the door pose of tMs (CON-COV, 0.25 m grid). Throws EngineError. */
+  coverage(tMs: number): CoverageResult {
+    return computeCoverage({ ...this.scene, proxies: [...this.scene.proxies, ...this.posedOccluders(tMs)] });
+  }
+
+  private makeSurfaces(): Surface[] {
+    const [w, h, d] = this.scene.shell.max;
+    const S = (id: string, origin: Vec3, u: Vec3, v: Vec3, normal: Vec3, sampleLift: number, drawLift: number): Surface => ({
+      id, origin, u, v, normal, sampleLift, drawLift,
+      nu: cells(Math.hypot(...u)), nv: cells(Math.hypot(...v)),
+    });
+    const out: Surface[] = [
+      S('floor', [0, 0, 0], [w, 0, 0], [0, 0, d], [0, 1, 0], 0.05, 0.012),
+      S('wall-x0', [0, 0, 0], [0, 0, d], [0, h, 0], [1, 0, 0], 0.02, 0.012),
+      S('wall-x1', [w, 0, 0], [0, 0, d], [0, h, 0], [-1, 0, 0], 0.02, 0.012),
+      S('wall-z0', [0, 0, 0], [w, 0, 0], [0, h, 0], [0, 0, 1], 0.02, 0.012),
+      S('wall-z1', [0, 0, d], [w, 0, 0], [0, h, 0], [0, 0, -1], 0.02, 0.012),
+    ];
+    for (const f of this.scene.proxies) {
+      out.push(S(`top-${f.id}`, [f.min[0], f.max[1], f.min[2]], [f.max[0] - f.min[0], 0, 0], [0, 0, f.max[2] - f.min[2]], [0, 1, 0], 0.01, 0.006));
+    }
+    return out;
+  }
+
+  /** Per-cell RGBA for one surface: transparent where some camera sees it, slate with a crimson edge where none does. */
+  shadow(s: Surface, tMs: number): Shadow {
+    const pps = this.proxiesAt(tMs);
+    const { nu, nv } = s;
+    const st = new Uint8Array(nu * nv); // 0 no surface here (inside a solid), 1 seen, 2 not observed
+    const p: Vec3 = [0, 0, 0];
+    for (let j = 0; j < nv; j++) {
+      for (let i = 0; i < nu; i++) {
+        const a = (i + 0.5) / nu, b = (j + 0.5) / nv;
+        for (let k = 0; k < 3; k++) p[k] = s.origin[k] + s.u[k] * a + s.v[k] * b + s.normal[k] * s.sampleLift;
+        if (insideAnyProxy(pps, p)) continue;
+        st[j * nu + i] = this.cams.some((c) => pointStatePrepared(c, p, this.scene.shell, pps).state === 'SEEN') ? 1 : 2;
+      }
+    }
+    const data = new Uint8Array(nu * nv * 4);
+    let unseen = 0, total = 0;
+    const at = (i: number, j: number) => (i < 0 || j < 0 || i >= nu || j >= nv ? 0 : st[j * nu + i]);
+    for (let j = 0; j < nv; j++) {
+      for (let i = 0; i < nu; i++) {
+        const v = st[j * nu + i];
+        if (v === 0) continue;
+        total++;
+        if (v === 1) continue;
+        unseen++;
+        const edge = at(i - 1, j) === 1 || at(i + 1, j) === 1 || at(i, j - 1) === 1 || at(i, j + 1) === 1;
+        const o = (j * nu + i) * 4;
+        if (edge) { data[o] = 200; data[o + 1] = 30; data[o + 2] = 30; data[o + 3] = 240; }
+        else if ((i + j) % 5 === 0) { data[o] = 200; data[o + 1] = 30; data[o + 2] = 30; data[o + 3] = 110; }   // hatch: not colour alone
+        else { data[o] = 30; data[o + 1] = 36; data[o + 2] = 43; data[o + 3] = 175; }
+      }
+    }
+    return { data, nu, nv, unseen, total };
+  }
+}
