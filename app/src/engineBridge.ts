@@ -1,7 +1,7 @@
 ﻿// The one place the app talks to engine/. Everything here only converts data and calls engine functions.
 // No visibility rule is written here. An engine error is kept as an error: it is never shown as "not visible" or "0 %".
 import {
-  EngineError, checkPlacement, computeCoverage, insideAnyProxy, loadScenario, loadScene, observePrepared, occluderProxy,
+  EngineError, checkPlacement, computeCoverage, insideAnyProxy, loadScenario, loadScene, occluderProxy,
   pointStatePrepared, prepareProxies, runScenario, validateCameras,
   type CoverageResult, type GapEvent, type OrientedProxy, type PreparedProxy, type RunResult, type Scenario, type Scene,
 } from '@engine';
@@ -26,11 +26,11 @@ export interface Surface {
 export interface Shadow { data: Uint8Array; nu: number; nv: number; unseen: number; total: number }
 
 export interface FrameInfo {
-  tMs: number; observed: boolean; handsSeen: [boolean, boolean]; floorPos: Vec3; pin: Vec3 | null;
+  tMs: number; observed: boolean; head: boolean; torso: boolean; handsSeen: [boolean, boolean]; floorPos: Vec3; pin: Vec3 | null;
 }
 
 export type SubjectState =
-  | { kind: 'seen'; handsSeen: [boolean, boolean] }
+  | { kind: 'seen'; head: boolean; torso: boolean; handsSeen: [boolean, boolean] }
   | { kind: 'unseen'; pin: Vec3 | null }
   | { kind: 'absent' };
 
@@ -70,7 +70,7 @@ export class EngineModel {
       this.runError = toErr(e); // for example SCALE_MISMATCH: no subject is drawn at all
       return;
     }
-    this.dtMs = Math.round(1000 / (this.scenario?.hz ?? 10));
+    this.dtMs = 1000 / (this.scenario?.hz ?? 10);   // fix 3: unrounded period
     for (const s of this.run.subjects) {
       const raw = new Map((this.scenario?.subjects.find((x) => x.id === s.id)?.frames ?? []).map((f) => [Math.round(f.t * 1000), f]));
       const out: FrameInfo[] = [];
@@ -78,8 +78,11 @@ export class EngineModel {
         for (const f of span.frames) {
           const sf = raw.get(f.tMs);
           if (!sf) continue;
-          const o = observePrepared(sf, this.cams, this.scene.shell, this.proxiesAt(f.tMs));
-          out.push({ tMs: f.tMs, observed: f.observed, handsSeen: [o.hands.seen, o.hands.seen], floorPos: sf.floorPos, pin: f.pin ? f.pin.pos : null });
+          // fix 3: the engine frame says which part was seen (head, torso, each hand). Nothing is recomputed here.
+          out.push({
+            tMs: f.tMs, observed: f.observed, head: f.head.seen, torso: f.torso.seen,
+            handsSeen: [!!f.handsSeen[0], !!f.handsSeen[1]], floorPos: sf.floorPos, pin: f.pin ? f.pin.pos : null,
+          });
         }
       }
       this.frames.set(s.id, out);
@@ -108,6 +111,16 @@ export class EngineModel {
 
   events(): GapEvent[] { return this.run?.events ?? []; }
 
+  /** Time ranges where the subject was left out because floorPos is outside the shell ("not in the room"). */
+  outsideRoom(id: string): { startMs: number; endMs: number }[] {
+    return this.run?.subjects.find((s) => s.id === id)?.outsideRoom ?? [];
+  }
+
+  isOutsideRoom(id: string, tSec: number): boolean {
+    const ms = tSec * 1000;
+    return this.outsideRoom(id).some((r) => ms >= r.startMs && ms < r.endMs);
+  }
+
   /** What the engine says about one subject at time t (seconds). A body needs both neighbouring samples observed. */
   subjectState(id: string, tSec: number): SubjectState {
     const fr = this.frames.get(id);
@@ -117,12 +130,13 @@ export class EngineModel {
     if (tMs < fr[0].tMs || tMs > fr[hi].tMs + 1e-6) return { kind: 'absent' };
     while (lo < hi) { const m = (lo + hi + 1) >> 1; if (fr[m].tMs <= tMs) lo = m; else hi = m - 1; }
     const cur = fr[lo];
-    const next = lo + 1 < fr.length && fr[lo + 1].tMs - cur.tMs === this.dtMs ? fr[lo + 1] : null;
+    const next = lo + 1 < fr.length && Math.abs(fr[lo + 1].tMs - cur.tMs - this.dtMs) < 1 ? fr[lo + 1] : null;
+    // A frame holds only until the next sample time. A missing or left-out stretch (outsideRoom) is "absent", not the old state.
+    if (!next && tMs - cur.tMs >= this.dtMs - 1e-6) return { kind: 'absent' };
     if (!cur.observed) return { kind: 'unseen', pin: cur.pin };
     if (next && !next.observed) return { kind: 'unseen', pin: cur.floorPos };
-    // shortcut: the engine gives one hands flag for both hands today. Switch to the per-hand flags (left, right) when it adds them.
     const h = (k: 0 | 1) => cur.handsSeen[k] && (next ? next.handsSeen[k] : true);
-    return { kind: 'seen', handsSeen: [h(0), h(1)] };
+    return { kind: 'seen', head: cur.head && (next ? next.head : true), torso: cur.torso && (next ? next.torso : true), handsSeen: [h(0), h(1)] };
   }
 
   /** Coverage at the door pose of tMs (CON-COV, 0.25 m grid). Throws EngineError. */

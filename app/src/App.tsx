@@ -78,6 +78,7 @@ export default function App() {
         dpr={low ? 1 : [1, 1.5]}
         gl={{ antialias: !low, toneMapping: THREE.ACESFilmicToneMapping, preserveDrawingBuffer: true }}
         camera={{ near: 0.05, far: 60 }}
+        onCreated={({ gl }) => { gl.localClippingEnabled = true; }}
         onContextMenu={(e) => e.preventDefault()}
       >
         <Suspense fallback={null}><Scene /></Suspense>

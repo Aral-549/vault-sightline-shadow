@@ -60,3 +60,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-off
 .planner fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 6px 0; padding: 4px 8px; }
 .sl { display: grid; grid-template-columns: 70px 1fr; align-items: center; font-size: 12px; color: var(--dim); }
 .wide { display: block; width: 100%; box-sizing: border-box; text-align: center; background: rgba(255,255,255,.08); margin-top: 6px; }
+.evbar.out { background: repeating-linear-gradient(90deg, #93a0ae 0 3px, transparent 3px 6px); border: 1px dashed #93a0ae; top: 10px; }
+.evbars { height: 20px; }
+.tag.out { color: #93a0ae; }

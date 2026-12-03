@@ -1,4 +1,6 @@
 node_modules
 dist
-public
+public/points.bin
+public/room-shell.json
+public/scenario.json
 

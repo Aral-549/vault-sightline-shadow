@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import type { CoverageResult, GapEvent } from '@engine';
 import { useApp, type Camera } from './store';
 import { demoAssumption } from './visibility';
@@ -54,23 +54,51 @@ function Chips({ model }: { model: EngineModel }) {
   return (
     <div className="chips" aria-label="Subjects">
       {subjects.map((s) => {
-        const st = demo ? ({ kind: 'seen', handsSeen: [true, true] } as const) : model.subjectState(s.id, tq);
-        const text = st.kind === 'seen' ? (st.handsSeen[0] && st.handsSeen[1] ? 'observed' : 'observed, hands not seen') : st.kind === 'unseen' ? (st.pin ? 'NOT OBSERVED, pin at last observed position' : 'NOT OBSERVED, position unknown') : 'not in the room';
-        const bad = st.kind === 'unseen' || (st.kind === 'seen' && !(st.handsSeen[0] && st.handsSeen[1]));
-        return <div key={s.id} className={bad ? 'chip bad' : 'chip'}><span aria-hidden>{st.kind === 'unseen' ? '▲' : bad ? '◆' : '●'}</span> {s.label ?? s.id}: {text}</div>;
+        const st = demo ? ({ kind: 'seen', head: true, torso: true, handsSeen: [true, true] } as const) : model.subjectState(s.id, tq);
+        let text: string, bad: boolean, icon = '\u25CF';
+        if (st.kind === 'seen') {
+          const miss = [!st.head && 'head', !st.torso && 'torso', !st.handsSeen[0] && 'left hand', !st.handsSeen[1] && 'right hand'].filter(Boolean);
+          bad = miss.length > 0;
+          icon = bad ? '\u25C6' : icon;
+          text = bad ? `observed; not seen: ${miss.join(', ')}` : 'observed';
+        } else if (st.kind === 'unseen') {
+          bad = true; icon = '\u25B2';
+          text = st.pin ? 'NOT OBSERVED, pin at last observed position' : 'NOT OBSERVED, position unknown';
+        } else {
+          bad = false; icon = '\u25CB';
+          text = model.isOutsideRoom(s.id, tq) ? 'not in the room (no body, no position)' : 'no data at this time';
+        }
+        return <div key={s.id} className={bad ? 'chip bad' : 'chip'}><span aria-hidden>{icon}</span> {s.label ?? s.id}: {text}</div>;
       })}
     </div>
   );
 }
 
+const outsideAll = (model: EngineModel) =>
+  (model.scenario?.subjects ?? []).flatMap((s) => model.outsideRoom(s.id).map((r) => ({ id: s.id, ...r })));
+
 function EventList({ model }: { model: EngineModel }) {
   const L = useLabels();
   const set = useApp((s) => s.set);
   const ev = model.events();
+  const out = outsideAll(model);
   return (
     <aside className="events" aria-label="Events">
       <h3>Live guard events</h3>
       {!ev.length && <p className="dim small">No gap of 0.4 s or more.</p>}
+      {out.length > 0 && (
+        <ul>
+          {out.map((o) => (
+            <li key={`${o.id}${o.startMs}`}>
+              <button className="evbtn" onClick={() => set({ time: o.startMs / 1000, playing: false })}>
+                <span className="tag out">{'\u25CB'} NOT IN THE ROOM</span>
+                <b>{L.subj(o.id)}: not in the room</b>
+                <span className="dim small">{sec(o.startMs)} to {sec(o.endMs)} s. No body drawn: the engine has no position inside the room.</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <ul>
         {ev.map((e) => {
           const t = eventText(e, L);
@@ -139,6 +167,7 @@ export function Hud({ actions }: { actions: typeof Actions }) {
   const scale = shell!.pointsTransform.scaleUncertainty ?? '±20%';
   const events = model?.events() ?? [];
   const evBars = useMemo(() => events, [model]); // eslint-disable-line react-hooks/exhaustive-deps
+  const outBars = model ? outsideAll(model) : [];
   return (
     <>
       <header className="bar" role="toolbar" aria-label="Views">
@@ -184,6 +213,11 @@ export function Hud({ actions }: { actions: typeof Actions }) {
           <input type="range" min={0} max={s.duration} step={0.05} value={s.time} aria-label="Timeline"
             disabled={peeled} onChange={(e) => s.set({ time: Number(e.target.value), playing: false })} />
           <div className="evbars" aria-hidden>
+            {outBars.map((o) => (
+              <span key={`o${o.id}${o.startMs}`} className="evbar out"
+                style={{ left: `${(o.startMs / 1000 / s.duration) * 100}%`, width: `${Math.max(0.6, ((o.endMs - o.startMs) / 1000 / s.duration) * 100)}%` }}
+                title={`Not in the room ${sec(o.startMs)} to ${sec(o.endMs)} s`} />
+            ))}
             {evBars.map((e) => (
               <span key={`${e.subjectId}${e.type}${e.startMs}`} className={e.type === 'BLIND_SPOT_GAP' ? 'evbar gap' : 'evbar unobs'}
                 style={{ left: `${(e.startMs / 1000 / s.duration) * 100}%`, width: `${Math.max(0.6, (e.durationMs / 1000 / s.duration) * 100)}%` }}

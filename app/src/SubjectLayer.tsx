@@ -21,6 +21,11 @@ const IK_FADE = 0.3;           // s, hand IK blend in / out
 const GREYS = ['#8b97a6', '#b4bcc6'];
 
 const D2R = Math.PI / 180;
+// Height cuts in world space (floor y = 0, the mannequin is 1.75 m): head above 1.5 m, torso between 0.95 and 1.5 m.
+const HEAD_PLANE = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1.5);
+const BODY_PLANE = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0.95);
+const TORSO_LO = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0.95);
+const TORSO_HI = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.5);
 const smooth = (a: number, b: number, x: number) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
 const damp = (cur: number, tgt: number, k: number, dt: number) => cur + (tgt - cur) * (1 - Math.exp(-k * dt));
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -84,7 +89,7 @@ function Dummy({ subject, track, index, eng, demo }: { subject: Subject; track: 
   const gltf = useGLTF(MODEL, false);
   const root = useRef<THREE.Group>(null);
   const leanRef = useRef<THREE.Group>(null);
-  const { model, mixer, actions, bones } = useMemo(() => {
+  const { model, mixer, actions, bones, mat } = useMemo(() => {
     const m = cloneSkinned(gltf.scene) as THREE.Group;
     const grey = new THREE.MeshStandardMaterial({ color: GREYS[index % GREYS.length], roughness: 0.85, metalness: 0 });
     m.traverse((o) => { if ((o as THREE.Mesh).isMesh) { (o as THREE.Mesh).material = grey; o.frustumCulled = false; } });
@@ -108,12 +113,12 @@ function Dummy({ subject, track, index, eng, demo }: { subject: Subject; track: 
       rUp: get('RightUpLeg'), rLeg: get('RightLeg'), rFoot: get('RightFoot'),
       head: get('Head'), spine: get('Spine1'),
     };
-    return { model: m, mixer: mix, actions: act, bones: bn };
+    return { model: m, mixer: mix, actions: act, bones: bn, mat: grey };
   }, [gltf, index]);
 
   const st = useRef({
     yaw: 0, yawRate: 0, hy: 0, hp: 0, hl: 0, w: [0, 0], idle: 1, walk: 0, run: 0, speed: 0, lean: 0, drop: 0,
-    init: false, lastT: 0, ankleRest: -1, tgt: [new THREE.Vector3(), new THREE.Vector3()], foot: new THREE.Vector3(),
+    init: false, lastT: 0, cut: 0, ankleRest: -1, tgt: [new THREE.Vector3(), new THREE.Vector3()], foot: new THREE.Vector3(),
   });
   const tmp = useMemo(() => ({ q: new THREE.Quaternion(), pq: new THREE.Quaternion(), v: new THREE.Vector3(), y: new THREE.Vector3(0, 1, 0), r: new THREE.Vector3() }), []);
 
@@ -123,10 +128,20 @@ function Dummy({ subject, track, index, eng, demo }: { subject: Subject; track: 
     const app = useApp.getState();
     const s = st.current;
     // Honesty: the body exists only while the engine says the subject is observed. Otherwise nothing is animated.
-    const es = demo ? ({ kind: 'seen', handsSeen: [true, true] } as const) : eng.subjectState(subject.id, app.time);
+    const es = demo ? ({ kind: 'seen', head: true, torso: true, handsSeen: [true, true] } as const) : eng.subjectState(subject.id, app.time);
     const f = es.kind === 'seen' ? sample(track, app.time) : null;
     if (!f || es.kind !== 'seen') { g.visible = false; s.init = false; return; }
     const handsSeen = es.handsSeen;
+    // fix 3: head, torso and each hand are drawn only when the engine frame says that part was seen.
+    // Head and torso are cut away by a height clip on the grey material (shortcut: a torso cut also clips an arm that is in that height band).
+    const cut = (es.head ? 0 : 1) + (es.torso ? 0 : 2);
+    if (cut !== s.cut) {
+      s.cut = cut;
+      const m = mat;
+      m.clipIntersection = cut === 2;
+      m.clippingPlanes = cut === 0 ? null : cut === 1 ? [HEAD_PLANE] : cut === 2 ? [TORSO_LO, TORSO_HI] : [BODY_PLANE];
+      m.needsUpdate = true;
+    }
     g.visible = true;
     (window as unknown as { __dummy: unknown }).__dummy = { pos: f.pos, drop: st.current.drop, ankleRest: st.current.ankleRest };
     dt = Math.min(dt, 0.1);
