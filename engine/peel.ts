@@ -160,6 +160,13 @@ function poseOf(s: PeelState, tMs: number): PeelPose {
 
 /** Pure. Applies the time rule first (as a tick), then the event. */
 export function step(state: PeelState, event: PeelEvent): PeelResult {
+  if (
+    typeof state !== 'object' || state === null ||
+    !['LOCKED', 'PEELING', 'FREE', 'RETURNING'].includes(state.name) ||
+    typeof state.config !== 'object' || state.config === null
+  ) {
+    throw new EngineError('PEEL_CONFIG_INVALID', 'state missing or not a state');
+  }
   checkEvent(event);
   const c = state.config;
   const actions: PeelAction[] = [];
