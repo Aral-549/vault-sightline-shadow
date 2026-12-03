@@ -1,0 +1,38 @@
+FLAG points: events=2 external_requests=[] errors=[]
+FLAG boxes: events=2 external_requests=[] errors=[]
+FLAG low: events=2 external_requests=[] errors=[]
+FLAG reduced: events=2 external_requests=[] errors=[]
+FLAG hq-default: events=2 external_requests=[] errors=[]
+SWEEP {"seenN": 502, "unseenN": 70, "pinN": 70, "bad": [["subject_a", 4.799999999999991, "hand 1 drawn but unseen"], ["subject_a", 7.399999999999982, "hand 1 drawn but unseen"], ["subject_a", 7.79999999999998, "hand 0 drawn but unseen"]], "nbad": 3, "gaps": [{"s": "subject_a", "type": "BLIND_SPOT_GAP", "pin": [1.335, 1.025, 2.59], "lastMs": 7800, "start": 7900, "end": 11600, "occ": "wardrobe"}, {"s": "subject_b", "type": "SUBJECT_UNOBSERVED", "pin": [1.883, 0, 0.379], "lastMs": 21300, "start": 21400, "end": 24800, "occ": "NO_COVERAGE"}]}
+T 3.5 (observed A): some body drawn=True; engine=subject_a:seen,subject_b:absent; chips=● Subject A: observed | ○ Subject B: no data at this time
+T 9.5 (A gap): some body drawn=True; engine=subject_a:seen,subject_b:absent; chips=◆ Subject A: observed; not seen: left hand, right hand | ○ Subject B: no data at this time
+T 22.5 (B unobserved): some body drawn=False; engine=subject_a:absent,subject_b:unseen; chips=○ Subject A: no data at this time | ▲ Subject B: NOT OBSERVED, pin at last observed position
+T 24.7 (B unobserved end): some body drawn=False; engine=subject_a:absent,subject_b:unseen; chips=○ Subject A: no data at this time | ▲ Subject B: NOT OBSERVED, pin at last observed position
+T 24.9 (B after): some body drawn=True; engine=subject_a:absent,subject_b:seen; chips=○ Subject A: no data at this time | ◆ Subject B: observed; not seen: head
+T 0.0 (start): some body drawn=True; engine=subject_a:seen,subject_b:absent; chips=◆ Subject A: observed; not seen: head | ○ Subject B: no data at this time
+T 29.95 (end): some body drawn=False; engine=subject_a:absent,subject_b:absent; chips=○ Subject A: no data at this time | ○ Subject B: no data at this time
+T 30 (end2): some body drawn=False; engine=subject_a:absent,subject_b:absent; chips=○ Subject A: no data at this time | ○ Subject B: no data at this time
+TEXT legend: Not observed / no camera sees this surface / Pin / a person no camera observed (never a body) /  / Views are renders of a room scan, not camera footage. Scale is a GUESS (+/-20%). The ceiling was not scanned. Camera mounts are guessed. Boxes are proxies. Shadows are computed on the boxes, not on the points. /  / Pose is illustrative, from tracked points. A body is drawn only while the engine says it is observed; hands only while a camera sees them.
+TEXT body keywords: face=true, skin=false, hair=false, gait=false, mode 3=false, mode 4=false, dori=false, honesty score=false, footage=true, guess=true, ceiling=true, proxies=true, evidence=false, original frame=false, camera name=false
+CONSOLE []
+PLANNER outside: {"code":"CAMERA_OUTSIDE_SHELL","message":"CAMERA_OUTSIDE_SHELL: cam2"} events kept: True
+PLANNER panel text: Camera planner (Mode 5) /  / Drag a white camera ball in Orbit view, or use the sliders. Coverage and shadow come from the engine. /  / Engine error CAMERA_OUTSIDE_SHELL: CAMERA_OUTSIDE_SHELL: cam2. Showing the last valid result. /  / 	Seen	Blind	Blind area / Floor (0.05 m)	100.0 %	0.0 %	0.00 m² / Hands (1.05 m)	92.9 %	7.1 %	0.13 m² /  / Grid 0.25 m on the walkable floor, door pose at 30.0 s. Mounts are guesses. /  / CAM 01 - door corner / x 0.12 m, z 0.12 m, height 2.60 m / Yaw -112° / Pitch -6
+PLANNER inside bed? null
+PLANNER y above shell {"code":"CAMERA_OUTSIDE_SHELL","message":"CAMERA_OUTSIDE_SHELL: cam2"}
+PLANNER NaN pos {"code":"CAMERA_INVALID","message":"CAMERA_INVALID: camera cam2"}
+PLANNER reset: null
+SCALE_MISMATCH engineError: {"code":"SCALE_MISMATCH","message":"SCALE_MISMATCH: 1/GUESS vs 1.2/GUESS"}
+SCALE_MISMATCH errbar: Engine error SCALE_MISMATCH: SCALE_MISMATCH: 1/GUESS vs 1.2/GUESS. Showing the last valid result.
+SCALE_MISMATCH event list: Live guard events
+
+No gap of 0.4 s or more.
+SCALE_MISMATCH chips: ○ Subject A: no data at this time | ○ Subject B: no data at this time
+SCALE_MISMATCH legend scale text: Scale is a GUESS (+/-20%).
+MEASURED basis legend: Scale is a GUESS (±20%). | error: null
+HZ30 error: null
+HZ30 events: [["subject_a","BLIND_SPOT_GAP",7867,11600],["subject_b","SUBJECT_UNOBSERVED",21333,24767]]
+HZ30 spans: [["subject_a",1,[571]],["subject_b",1,[286]]]
+HZ30 t=3.5: body drawn=True chips= ● Subject A: observed | ○ Subject B: no data at this time
+HZ30 t=9.5: body drawn=True chips= ◆ Subject A: observed; not seen: left hand, right hand | ○ Subject B: no data at this time
+HZ30 t=22.5: body drawn=False chips= ○ Subject A: no data at this time | ▲ Subject B: NOT OBSERVED, pin at last observed position
+HZ30 console: []

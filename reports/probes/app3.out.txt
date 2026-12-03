@@ -1,0 +1,12 @@
+start {'view': 'cctv', 'peeled': False, 'playing': True, 'time': 2.9981999999880795} hint: Right-click to peel into 3D
+after right-click {'view': 'cctv', 'peeled': True, 'playing': False, 'time': 3.0296999999880794} Frozen. Drag to look around. Esc returns.
+Return to CCTV
+after Esc {'view': 'cctv', 'peeled': False, 'playing': True, 'time': 3.966799999982119}
+after 3 {'view': 'orbit', 'peeled': False, 'playing': True, 'time': 5.5846999999880795}
+first event click {'view': 'orbit', 'peeled': False, 'playing': False, 'time': 7.9}
+PLANNER t=2.0: before [Floor (0.05 m) | 100.0 % | 0.0 % | 0.00 m² ;; Hands (1.05 m) | 92.9 % | 7.1 % | 0.13 m²] after [Floor (0.05 m) | 100.0 % | 0.0 % | 0.00 m² ;; Hands (1.05 m) | 78.6 % | 21.4 % | 0.38 m²]
+PLANNER t=7.0: before [Floor (0.05 m) | 100.0 % | 0.0 % | 0.00 m² ;; Hands (1.05 m) | 92.9 % | 7.1 % | 0.13 m²] after [Floor (0.05 m) | 100.0 % | 0.0 % | 0.00 m² ;; Hands (1.05 m) | 78.6 % | 21.4 % | 0.38 m²]
+PLANNER t=9.5: before [Floor (0.05 m) | 100.0 % | 0.0 % | 0.00 m² ;; Hands (1.05 m) | 92.9 % | 7.1 % | 0.13 m²] after [Floor (0.05 m) | 100.0 % | 0.0 % | 0.00 m² ;; Hands (1.05 m) | 78.6 % | 21.4 % | 0.38 m²]
+PLANNER t=24.8: before [Floor (0.05 m) | 100.0 % | 0.0 % | 0.00 m² ;; Hands (1.05 m) | 92.9 % | 7.1 % | 0.13 m²] after [Floor (0.05 m) | 100.0 % | 0.0 % | 0.00 m² ;; Hands (1.05 m) | 78.6 % | 21.4 % | 0.38 m²]
+PLANNER t=29.0: before [Floor (0.05 m) | 100.0 % | 0.0 % | 0.00 m² ;; Hands (1.05 m) | 92.9 % | 7.1 % | 0.13 m²] after [Floor (0.05 m) | 100.0 % | 0.0 % | 0.00 m² ;; Hands (1.05 m) | 78.6 % | 21.4 % | 0.38 m²]
+console errors []

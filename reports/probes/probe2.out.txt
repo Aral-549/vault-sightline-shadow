@@ -1,16 +1,16 @@
 ## A. fps vs dtMs rounding (tiny CON-RUN scene; subject S2 at z=0.04 is never observed)
 A hz=10 (20 frames, never observed, 2000 ms) => {"spans":[20],"events":[["BLIND_SPOT_GAP",0,2000,2000],["SUBJECT_UNOBSERVED",0,2000,2000]]}
 A hz=25 (50 frames, never observed, 2000 ms) => {"spans":[50],"events":[["BLIND_SPOT_GAP",0,2000,2000],["SUBJECT_UNOBSERVED",0,2000,2000]]}
-A hz=30 (60 frames, never observed, 2000 ms) => {"spans":[2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,1],"events":[]}
-A hz=24 (48 frames, never observed, 2000 ms) => THROWS code=SAMPLES_INVALID (SAMPLES_INVALID: subject S2: step 41 ms is below dtMs 42)
-A hz=15 (30 frames, never observed, 2000 ms) => THROWS code=SAMPLES_INVALID (SAMPLES_INVALID: subject S2: step 66 ms is below dtMs 67)
-A hz=60 (120 frames, never observed, 2000 ms) => THROWS code=SAMPLES_INVALID (SAMPLES_INVALID: subject S2: step 16 ms is below dtMs 17)
+A hz=30 (60 frames, never observed, 2000 ms) => {"spans":[60],"events":[["BLIND_SPOT_GAP",0,2000.0000000000002,2000.0000000000002],["SUBJECT_UNOBSERVED",0,2000.0000000000002,2000.0000000000002]]}
+A hz=24 (48 frames, never observed, 2000 ms) => {"spans":[48],"events":[["BLIND_SPOT_GAP",0,2000,2000],["SUBJECT_UNOBSERVED",0,2000,2000]]}
+A hz=15 (30 frames, never observed, 2000 ms) => {"spans":[30],"events":[["BLIND_SPOT_GAP",0,2000.0000000000002,2000.0000000000002],["SUBJECT_UNOBSERVED",0,2000.0000000000002,2000.0000000000002]]}
+A hz=60 (120 frames, never observed, 2000 ms) => {"spans":[120],"events":[["BLIND_SPOT_GAP",0,2000.0000000000002,2000.0000000000002],["SUBJECT_UNOBSERVED",0,2000.0000000000002,2000.0000000000002]]}
 ## B. clean reruns of contaminated probes
 B1 occluder keyframes without pos => 2
 B2 occluder with no pivot and no keyframe pos => 2
 B3 real coverage door closed vs open(100deg), 2 cams => {"closed":[28,28,26,28],"open":[28,28,26,28]}
 B4 P1b redo wide cam: point on back face (2,0.5,1.1) => {"state":"BLOCKED","blockerId":"cab"}
-B5 loadScenario aliasing: mutate keyframe of result changes the source JSON? => 77
+B5 loadScenario aliasing: mutate keyframe of result changes the source JSON? => 0
 ## C. differential fuzz: engine pointState vs 40000-sample brute force (strict interior depth > 1e-7)
 C fuzz compared=1104 diffs=0
 ## D. independent re-implementation vs engine on data/ (every frame)

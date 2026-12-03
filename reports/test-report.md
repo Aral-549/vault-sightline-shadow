@@ -48,3 +48,25 @@ a2093544a6bbbe258332cb821ebf0d9721dc4a496597f4413e71ebfc2dec232c  tests/golden/s
 bccad5031407d107f0158c979dcb2c9d519c0aaa29496a61b169b30ff43b3941  tests/golden/_api.ts
 ```
 
+
+
+## 2026-12-03 21:33 IST, adversarial pass 2 (HEAD 14da2db)
+
+`npm run test:golden`: 8 files passed, 311 tests passed, 0 failed, 0 todo, 0 skipped (duration 774 ms).
+
+| File | Tests |
+|---|---|
+| scale-guard | 19 |
+| camera | 22 |
+| observed-rule | 30 |
+| peel-state-machine | 41 |
+| visibility | 63 |
+| gap-detector | 55 |
+| coverage-grid | 44 |
+| run-scenario | 37 |
+
+`npx tsc --noEmit`: no output, exit 0.
+
+`git diff 7a7b527 HEAD -- tests/golden`: 676 insertions, 8 deletions. The 8 deleted lines are the 4 `test.todo` for CON-OBS #11 to #14, their 3 comment lines and 1 blank line. No other line was changed or removed.
+
+Probes re-run (`reports/probes/probe1.ts` to `probe3.ts`, outputs `*.r2.out.txt`), new probes `probe4.ts`, `probe5.ts`, `app2.py`, `app3.py`. Details in `reports/adversarial-2.md`.

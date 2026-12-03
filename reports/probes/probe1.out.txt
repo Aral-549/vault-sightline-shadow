@@ -4,7 +4,7 @@ P1b point on back face (2,0.5,1.1) from A => {"state":"OUT_OF_FRAME","blockerId"
 P1c ray in top face plane => {"state":"SEEN","blockerId":null}
 P1d ray 1e-10 under top face (depth<EPS) => {"state":"SEEN","blockerId":null}
 P1e ray 1e-8 under top face (depth>EPS) => {"state":"BLOCKED","blockerId":"cab"}
-P1f ray within 5e-10 of face x=2.5 inside cab => {"state":"BLOCKED","blockerId":"cab"}
+P1f ray within 5e-10 of face x=2.5 inside cab => {"state":"SEEN","blockerId":null}
 P1g camera on wall z=0 sees point => {"state":"SEEN","blockerId":null}
 P1h camera at shell corner (0,0,0) yaw 180 point (1,1,1) => {"state":"SEEN","blockerId":null}
 P1i point == camera pos => {"state":"OUT_OF_FRAME","blockerId":null}
@@ -20,10 +20,10 @@ P1r point Infinity => THROWS code=POINT_INVALID (EngineError: POINT_INVALID)
 P1s point as string array => THROWS code=POINT_INVALID (EngineError: POINT_INVALID)
 P1t point length 2 => THROWS code=POINT_INVALID (EngineError: POINT_INVALID)
 P1u duplicate proxy id => THROWS code=PROXY_INVALID (EngineError: PROXY_INVALID: proxy cab)
-P1v proxy with both min and localMin => {"state":"SEEN","blockerId":null}
-P1w shell min>max => THROWS code=PROXY_INVALID (EngineError: PROXY_INVALID: shell box)
+P1v proxy with both min and localMin => THROWS code=PROXY_INVALID (EngineError: PROXY_INVALID: proxy x: both box forms)
+P1w shell min>max => THROWS code=SHELL_INVALID (EngineError: SHELL_INVALID: shell box)
 P1x camera null => THROWS code=CAMERA_INVALID (EngineError: CAMERA_INVALID: camera undefined)
-P1y world null => THROWS code=CAMERA_INVALID (EngineError: CAMERA_INVALID: camera undefined)
+P1y world null => THROWS code=SHELL_INVALID (EngineError: SHELL_INVALID: shell box)
 P1z seenBy cameras not array => THROWS code=CAMERA_INVALID (EngineError: CAMERA_INVALID: cameras is not a list)
 P1aa two proxies same entry t (smallest id) => {"state":"BLOCKED","blockerId":"a"}
 P1ab INSIDE two proxies overlap -> smallest id => {"state":"INSIDE","blockerId":"a"}
@@ -44,113 +44,113 @@ P3a wrong basis => THROWS code=SCALE_MISMATCH (EngineError: SCALE_MISMATCH: 1/GU
 P3b scenario no scaleRef => THROWS code=SCALE_MISSING (EngineError: SCALE_MISSING: scenario has no scaleRef)
 P3b2 scenario undefined => THROWS code=SCALE_MISSING (EngineError: SCALE_MISSING: scenario has no scaleRef)
 P3b3 scene undefined => THROWS code=SCALE_MISSING (EngineError: SCALE_MISSING: scene has no scaleRef)
-P3c empty frames => {"subjects":[{"id":"S","spans":[]}],"events":[]}
+P3c empty frames => {"subjects":[{"id":"S","spans":[],"outsideRoom":[]}],"events":[]}
 P3c2 subjects undefined => {"subjects":[],"events":[]}
 P3d unsorted t => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: subject S: tMs not strictly increasing)
 P3e duplicate t => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: subject S: tMs not strictly increasing)
-P3f t as string => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: subject S: frame t)
-P3g t NaN => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: subject S: frame t)
-P3h t missing => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: subject S: frame t)
-P3i frame null => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: subject S: frame t)
+P3f t as string => THROWS code=SUBJECT_INVALID (EngineError: SUBJECT_INVALID: subject S: frame t)
+P3g t NaN => THROWS code=SUBJECT_INVALID (EngineError: SUBJECT_INVALID: subject S: frame t)
+P3h t missing => THROWS code=SUBJECT_INVALID (EngineError: SUBJECT_INVALID: subject S: frame t)
+P3i frame null => THROWS code=SUBJECT_INVALID (EngineError: SUBJECT_INVALID: subject S: frame t)
 P3j floorPos NaN => THROWS code=SUBJECT_INVALID (EngineError: SUBJECT_INVALID: floorPos)
 P3k handsWorld missing => THROWS code=SUBJECT_INVALID (EngineError: SUBJECT_INVALID: handsWorld)
-P3l hz 15 (dt 67) 4 frames at k/15 => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: subject S: step 66 ms is below dtMs 67)
-P3m hz 7 => {"subjects":[{"id":"S","spans":[{"frames":[{"tMs":0,"observed":true,"groupsSeen":3,"pin":null},{"tMs":143,"observed":true,"groupsSeen":3,"pin":null},{"tMs":286,"observed":true,"groupsSeen":3,"pin":null},{"tMs":429,"observed":true,"groupsSeen":3,"pin":null}],"events":[]}]}],"events":[]}
+P3l hz 15 (dt 67) 4 frames at k/15 => {"subjects":[{"id":"S","spans":[{"frames":[{"tMs":0,"observed":true,"groupsSeen":3,"head":{"seen":true},"torso":{"seen":true},"handsSeen":[true,true],"pin":null},{"tMs":67,"observed":true,"groupsSeen":3,"head":{"seen":true},"torso":{"seen":true},"handsSeen":[true,true],"pin":null},{"tMs":133,"observed":true,"groupsSeen":3,"head":{"seen":true},"torso":{"seen":true},"handsSeen":[true,true],"pin":null},{"tMs":200,"observed":true,"groupsSeen":3,"head":{"seen":true},"torso":{"seen":true},"handsSeen":[true,true],"pin":null}],"events":[]}],"outsideRoom":[]}],"events":[]}
+P3m hz 7 => {"subjects":[{"id":"S","spans":[{"frames":[{"tMs":0,"observed":true,"groupsSeen":3,"head":{"seen":true},"torso":{"seen":true},"handsSeen":[true,true],"pin":null},{"tMs":143,"observed":true,"groupsSeen":3,"head":{"seen":true},"torso":{"seen":true},"handsSeen":[true,true],"pin":null},{"tMs":286,"observed":true,"groupsSeen":3,"head":{"seen":true},"torso":{"seen":true},"handsSeen":[true,true],"pin":null},{"tMs":429,"observed":true,"groupsSeen":3,"head":{"seen":true},"torso":{"seen":true},"handsSeen":[true,true],"pin":null}],"events":[]}],"outsideRoom":[]}],"events":[]}
 P3n hz 0 => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: hz)
 P3o hz "10" => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: hz)
-P3p hz 3000 => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: hz)
+P3p hz 3000 => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: hz is above 1000)
 P3q hz Infinity => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: hz)
-P3r subject id missing => 0
-P3s duplicate subject ids => 2
-P3t subject entirely outside shell => {"subjects":[{"id":"S","spans":[]}],"events":[]}
-P3u floorPos y negative -0.03 => {"subjects":[{"id":"S","spans":[]}],"events":[]}
-P3v frame with extra huge gap (new span) => {"subjects":[{"id":"S","spans":[{"frames":[{"tMs":0,"observed":true,"groupsSeen":3,"pin":null}],"events":[]},{"frames":[{"tMs":5000,"observed":true,"groupsSeen":3,"pin":null}],"events":[]}]}],"events":[]}
-P3w camera outside + subject invalid -> which code? => THROWS code=CAMERA_OUTSIDE_SHELL (EngineError: CAMERA_OUTSIDE_SHELL: cam1)
+P3r subject id missing => THROWS code=SUBJECT_INVALID (EngineError: SUBJECT_INVALID: subject id undefined)
+P3s duplicate subject ids => THROWS code=SUBJECT_INVALID (EngineError: SUBJECT_INVALID: subject id S)
+P3t subject entirely outside shell => {"subjects":[{"id":"S","spans":[],"outsideRoom":[{"startMs":0,"endMs":200}]}],"events":[]}
+P3u floorPos y negative -0.03 => {"subjects":[{"id":"S","spans":[],"outsideRoom":[{"startMs":0,"endMs":100}]}],"events":[]}
+P3v frame with extra huge gap (new span) => {"subjects":[{"id":"S","spans":[{"frames":[{"tMs":0,"observed":true,"groupsSeen":3,"head":{"seen":true},"torso":{"seen":true},"handsSeen":[true,true],"pin":null}],"events":[]},{"frames":[{"tMs":5000,"observed":true,"groupsSeen":3,"head":{"seen":true},"torso":{"seen":true},"handsSeen":[true,true],"pin":null}],"events":[]}],"outsideRoom":[]}],"events":[]}
+P3w camera outside + subject invalid -> which code? => THROWS code=SUBJECT_INVALID (EngineError: SUBJECT_INVALID: floorPos)
 P3x camera outside + hz missing -> which code? => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: hz)
 P3y scene NaN camera, scale ok => THROWS code=CAMERA_INVALID (EngineError: CAMERA_INVALID: camera cam1)
 P3z scenario occluder keyframes unsorted => THROWS code=OCCLUDER_INVALID (EngineError: OCCLUDER_INVALID: wardrobe_door: keyframe)
 P3aa occluder keyframe rotYDeg NaN => THROWS code=OCCLUDER_INVALID (EngineError: OCCLUDER_INVALID: wardrobe_door: keyframe)
-P3ab scenario.occluders pivot differs from keyframe pos => THROWS code=OCCLUDER_INVALID (EngineError: OCCLUDER_INVALID: wardrobe_door: keyframe)
+P3ab scenario.occluders pivot differs from keyframe pos => 2
 ## P4 loaders
-P4a loadScene(null) => THROWS code=NO_CODE (TypeError: Cannot read properties of null (reading 'cameras'))
-P4b loadScene({}) => {"shell":{},"proxies":[],"occluders":[],"cameras":[],"holes":[]}
-P4c cameras string => THROWS code=NO_CODE (TypeError: (json.cameras ?? []).map is not a function)
-P4d loadScenario(null) => THROWS code=NO_CODE (TypeError: Cannot read properties of null (reading 'hz'))
+P4a loadScene(null) => THROWS code=SHELL_INVALID (EngineError: SHELL_INVALID: scene is not an object)
+P4b loadScene({}) => THROWS code=SHELL_INVALID (EngineError: SHELL_INVALID: shell box)
+P4c cameras string => THROWS code=SHELL_INVALID (EngineError: SHELL_INVALID: shell box)
+P4d loadScenario(null) => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: scenario is not an object)
 P4e loadScene camera w/o fovDeg => THROWS code=CAMERA_INVALID (EngineError: CAMERA_INVALID: camera cam1)
 P4f loadScene resolution [1280, "720"] => THROWS code=CAMERA_INVALID (EngineError: CAMERA_INVALID: camera cam1)
-P4g loadScene without shell => THROWS code=PROXY_INVALID (EngineError: PROXY_INVALID: shell box)
+P4g loadScene without shell => THROWS code=SHELL_INVALID (EngineError: SHELL_INVALID: shell box)
 ## P5 gaps
-P5a entry null => THROWS code=NO_CODE (TypeError: Cannot read properties of null (reading 'state'))
-P5b options null => THROWS code=NO_CODE (TypeError: Cannot read properties of null (reading 'dtMs'))
-P5c BLOCKED with blockerId null (4 samples) => ["NO_COVERAGE","cab"]
-P5d entry state typo => ["NO_COVERAGE","cab"]
-P5e distance NaN => ["cab","cab"]
+P5a entry null => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: sample 0: handsPerCamera[0]: not an object)
+P5b options null => []
+P5c BLOCKED with blockerId null (4 samples) => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: sample 0: handsPerCamera[0]: blockerId)
+P5d entry state typo => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: sample 0: handsPerCamera[0]: state)
+P5e distance NaN => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: sample 0: handsPerCamera[0]: distance)
 P5f observed as number 1 => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: sample 0: flags)
 P5g options.dtMs 0 => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: dtMs)
 P5h options.dtMs 100 but samples step 200 => THROWS code=SAMPLES_INVALID (EngineError: SAMPLES_INVALID: sample 1: step is not 100 ms)
 P5i negative tMs => 2
 P5j gap pin uses handsMean of prev even if one hand unseen (documented) => [1,1,1]
-P5k samples with huge count 100k => [0,11]
+P5k samples with huge count 100k => [0,30]
 P5l event type order sort with subjectId => ["BLIND_SPOT_GAP","SUBJECT_UNOBSERVED"]
-P5m pinPositions floorPos NaN => [null,[null,0,0]]
-P5n pinPositions null series => THROWS code=NO_CODE (TypeError: Cannot read properties of null (reading 'map'))
-P5o pinPositions observed non-boolean => [null,[1,0,1]]
+P5m pinPositions floorPos NaN => THROWS code=SUBJECT_INVALID (EngineError: SUBJECT_INVALID: series[0])
+P5n pinPositions null series => THROWS code=SUBJECT_INVALID (EngineError: SUBJECT_INVALID: series is not a list)
+P5o pinPositions observed non-boolean => THROWS code=SUBJECT_INVALID (EngineError: SUBJECT_INVALID: series[0])
 ## P6 observe
 P6a subject outside shell => [false,0,"OUT_OF_FRAME"]
-P6b camera outside + subject invalid => THROWS code=CAMERA_OUTSIDE_SHELL (EngineError: CAMERA_OUTSIDE_SHELL: X)
+P6b camera outside + subject invalid => THROWS code=SUBJECT_INVALID (EngineError: SUBJECT_INVALID: floorPos)
 P6c no cameras => [false,0,[]]
 P6d frame null => THROWS code=SUBJECT_INVALID (EngineError: SUBJECT_INVALID: floorPos)
 P6e headWorld NaN => THROWS code=SUBJECT_INVALID (EngineError: SUBJECT_INVALID: headWorld)
 P6f floorPos.y=1 shifts head => {"seen":false,"cameras":[]}
-P6g one hand only seen=> hands group seen; which hand reported? => {"hands":{"seen":true,"cameras":["A"]},"keys":["observed","groupsSeen","head","torso","hands","handsPerCamera","subjectPerCamera","handsMean"]}
+P6g one hand only seen=> hands group seen; which hand reported? => {"hands":{"seen":true,"cameras":["A"]},"keys":["observed","groupsSeen","head","torso","hands","handsSeen","handsWorld","handsPerCamera","subjectPerCamera","handsMean"]}
 P6h summariseCamera tie => {"camId":"A","state":"BLOCKED","distance":1.4142,"blockerId":"door"}
 P6i summariseCamera #12 => {"camId":"A","state":"INSIDE","distance":2.136,"blockerId":"cart"}
 P6j summariseCamera #14 => {"camId":"A","state":"OUT_OF_FRAME","distance":3,"blockerId":null}
 ## P7 coverage
-P7a hole with NaN => [0,16]
-P7b hole reversed (min>max) => [0,16]
-P7c hole length 3 => [0,16]
-P7d holes not an array => THROWS code=NO_CODE (TypeError: holes.some is not a function)
-P7e shell lower than 1.05 (max y 1.0) => [16,0,100]
-P7f cam sees hand plane outside shell? => [16,0,16]
+P7a hole with NaN => THROWS code=HOLE_INVALID (EngineError: HOLE_INVALID: [0,0,null,0.5])
+P7b hole reversed (min>max) => THROWS code=HOLE_INVALID (EngineError: HOLE_INVALID: [0.5,0.5,0,0])
+P7c hole length 3 => THROWS code=HOLE_INVALID (EngineError: HOLE_INVALID: [0,0,0.5])
+P7d holes not an array => THROWS code=HOLE_INVALID (EngineError: HOLE_INVALID: holes is not a list)
+P7e shell lower than 1.05 (max y 1.0) => THROWS code=HEIGHT_OUTSIDE_SHELL (EngineError: HEIGHT_OUTSIDE_SHELL: y = 1.05)
+P7f cam sees hand plane outside shell? => THROWS code=HEIGHT_OUTSIDE_SHELL (EngineError: HEIGHT_OUTSIDE_SHELL: y = 1.05)
 P7g floorRect NaN => THROWS code=FLOOR_NOT_RECT (EngineError: FLOOR_NOT_RECT: floorRect min/max)
 P7h floorRect undefined, floorOuter undefined => THROWS code=FLOOR_NOT_RECT (EngineError: FLOOR_NOT_RECT: need 4 corners)
-P7i floorRect huge 1000x1000 timing => 1099
-P7j summarise(5,3) => {"visiblePct":166.7,"mutualBlindPct":-66.7,"mutualBlindAreaM2":-0.12}
-P7k summarise(-1,3) => {"visiblePct":-33.3,"mutualBlindPct":133.3,"mutualBlindAreaM2":0.25}
-P7l summarise(NaN,3) => {"visiblePct":null,"mutualBlindPct":null,"mutualBlindAreaM2":null}
+P7i floorRect huge 1000x1000 timing => 1019
+P7j summarise(5,3) => THROWS code=SUMMARY_INVALID (EngineError: SUMMARY_INVALID: seen)
+P7k summarise(-1,3) => THROWS code=SUMMARY_INVALID (EngineError: SUMMARY_INVALID: seen)
+P7l summarise(NaN,3) => THROWS code=SUMMARY_INVALID (EngineError: SUMMARY_INVALID: seen)
 P7m summarise(0,0) => THROWS code=GRID_EMPTY (EngineError: GRID_EMPTY: total is 0)
-P7n summarise(1.5,3) => {"visiblePct":50,"mutualBlindPct":50,"mutualBlindAreaM2":0.09}
+P7n summarise(1.5,3) => THROWS code=SUMMARY_INVALID (EngineError: SUMMARY_INVALID: seen)
 P7o triangle floorOuter => THROWS code=FLOOR_NOT_RECT (EngineError: FLOOR_NOT_RECT: need 4 corners)
-P7p floorOuter degenerate 4 identical corners => THROWS code=FLOOR_NOT_RECT (EngineError: FLOOR_NOT_RECT)
-P7q floorOuter rotated square => THROWS code=FLOOR_NOT_RECT (EngineError: FLOOR_NOT_RECT)
-P7r floorOuter order self-crossing (bowtie) same 4 corners => 16
+P7p floorOuter degenerate 4 identical corners => THROWS code=FLOOR_NOT_RECT (EngineError: FLOOR_NOT_RECT: edge 0 is not axis-parallel)
+P7q floorOuter rotated square => THROWS code=FLOOR_NOT_RECT (EngineError: FLOOR_NOT_RECT: edge 0 is not axis-parallel)
+P7r floorOuter order self-crossing (bowtie) same 4 corners => THROWS code=FLOOR_NOT_RECT (EngineError: FLOOR_NOT_RECT: edge 0 is not axis-parallel)
 P7s floorOuter L-shape 4 pts? 5 pts => THROWS code=FLOOR_NOT_RECT (EngineError: FLOOR_NOT_RECT: need 4 corners)
 P7t cameras param null => {"floor":{"gridPoints":16,"excludedHole":0,"excludedSolid":0,"total":16,"seen":0,"visiblePct":0,"mutualBlindPct":100,"mutualBlindAreaM2":1},"hand":{"gridPoints":16,"excludedHole":0,"excludedSolid":0,"total":16,"seen":0,"visiblePct":0,"mutualBlindPct":100,"mutualBlindAreaM2":1}}
-P7u real coverage 2 cams door open at 100deg vs closed => THROWS code=OCCLUDER_INVALID (EngineError: OCCLUDER_INVALID: wardrobe_door: keyframe)
+P7u real coverage 2 cams door open at 100deg vs closed => {"closed":[28,28,26,28],"open":[28,28,26,28]}
 ## P8 rounding brute force summarise(seen,total) vs exact rational half-up
 P8 mismatches: 0
 ## P9 peel
-P9a createPeel(null) => THROWS code=PIVOT_OFF_AXIS (EngineError: PIVOT_OFF_AXIS: config shape)
-P9b createPeel pivot NaN => THROWS code=PIVOT_OFF_AXIS (EngineError: PIVOT_OFF_AXIS: config shape)
-P9c createPeel pitch +90 pivot straight up => {"name":"LOCKED","startMs":null,"startPose":null,"wasPlaying":false,"freePose":null}
-P9d unknown event => undefined
-P9e event null => THROWS code=NO_CODE (TypeError: Cannot read properties of null (reading 'type'))
-P9f contextmenu tMs NaN then ticks => ["PEELING",{"position":[null,2,null],"yawDeg":null,"pitchDeg":-30}]
-P9g tick tMs NaN while PEELING => ["PEELING",[null,2,null]]
-P9h tick tMs undefined while PEELING => ["PEELING",[null,2,null]]
-P9i tMs float 1000.5 => 1000.5
-P9j orbitEnd pose missing in FREE => THROWS code=NO_CODE (TypeError: Cannot read properties of undefined (reading 'position'))
-P9k orbitEnd NaN pose then Esc => {"position":[null,0,0],"yawDeg":0,"pitchDeg":0}
-P9l state after JSON roundtrip => THROWS code=NO_CODE (TypeError: Cannot read properties of undefined (reading 'lockedPose'))
-P9m state spread {...st} => THROWS code=NO_CODE (TypeError: Cannot read properties of undefined (reading 'lockedPose'))
-P9n structuredClone(state) => THROWS code=NO_CODE (TypeError: Cannot read properties of undefined (reading 'lockedPose'))
+P9a createPeel(null) => THROWS code=PEEL_CONFIG_INVALID (EngineError: PEEL_CONFIG_INVALID: config shape)
+P9b createPeel pivot NaN => THROWS code=PEEL_CONFIG_INVALID (EngineError: PEEL_CONFIG_INVALID: config shape)
+P9c createPeel pitch +90 pivot straight up => {"name":"LOCKED","startMs":null,"startPose":null,"wasPlaying":false,"freePose":null,"config":{"lockedPose":{"position":[0,1,0],"yawDeg":0,"pitchDeg":90},"pivot":[0,5,0],"reducedMotion":false}}
+P9d unknown event => THROWS code=PEEL_EVENT_INVALID (EngineError: PEEL_EVENT_INVALID: type foo)
+P9e event null => THROWS code=PEEL_EVENT_INVALID (EngineError: PEEL_EVENT_INVALID: event is not an object)
+P9f contextmenu tMs NaN then ticks => THROWS code=PEEL_EVENT_INVALID (EngineError: PEEL_EVENT_INVALID: tMs must be a finite integer)
+P9g tick tMs NaN while PEELING => THROWS code=PEEL_EVENT_INVALID (EngineError: PEEL_EVENT_INVALID: tMs must be a finite integer)
+P9h tick tMs undefined while PEELING => THROWS code=PEEL_EVENT_INVALID (EngineError: PEEL_EVENT_INVALID: tMs must be a finite integer)
+P9i tMs float 1000.5 => THROWS code=PEEL_EVENT_INVALID (EngineError: PEEL_EVENT_INVALID: tMs must be a finite integer)
+P9j orbitEnd pose missing in FREE => THROWS code=PEEL_EVENT_INVALID (EngineError: PEEL_EVENT_INVALID: orbitEnd pose)
+P9k orbitEnd NaN pose then Esc => THROWS code=PEEL_EVENT_INVALID (EngineError: PEEL_EVENT_INVALID: orbitEnd pose)
+P9l state after JSON roundtrip => {"state":{"name":"LOCKED","startMs":null,"startPose":null,"wasPlaying":false,"freePose":null,"config":{"lockedPose":{"position":[4,2,0],"yawDeg":0,"pitchDeg":-30},"pivot":[4,2.220446049250313e-16,-3.464101615137755],"reducedMotion":false}},"pose":{"position":[4,2,0],"yawDeg":0,"pitchDeg":-30},"actions":[]}
+P9m state spread {...st} => {"state":{"name":"LOCKED","startMs":null,"startPose":null,"wasPlaying":false,"freePose":null,"config":{"lockedPose":{"position":[4,2,0],"yawDeg":0,"pitchDeg":-30},"pivot":[4,2.220446049250313e-16,-3.464101615137755],"reducedMotion":false}},"pose":{"position":[4,2,0],"yawDeg":0,"pitchDeg":-30},"actions":[]}
+P9n structuredClone(state) => {"state":{"name":"LOCKED","startMs":null,"startPose":null,"wasPlaying":false,"freePose":null,"config":{"lockedPose":{"position":[4,2,0],"yawDeg":0,"pitchDeg":-30},"pivot":[4,2.220446049250313e-16,-3.464101615137755],"reducedMotion":false}},"pose":{"position":[4,2,0],"yawDeg":0,"pitchDeg":-30},"actions":[]}
 P9o state null => THROWS code=NO_CODE (TypeError: Cannot read properties of null (reading 'config'))
-P9p wasPlaying undefined in contextmenu => []
-P9q reducedMotion string "false" => "FREE"
+P9p wasPlaying undefined in contextmenu => THROWS code=PEEL_EVENT_INVALID (EngineError: PEEL_EVENT_INVALID: wasPlaying)
+P9q reducedMotion string "false" => THROWS code=PEEL_CONFIG_INVALID (EngineError: PEEL_CONFIG_INVALID: config shape)
 P9r purity: frozen state + event => "PEELING"
 P9s state mutation check => true
-P9t config mutation after create leaks => "FREE"
+P9t config mutation after create leaks => "PEELING"
 P9u tick in LOCKED returns pose copy (aliasing) => 4
 P9v contextmenu during RETURNING after >=300ms elapsed (time rule first) => ["PEELING",["RESUME_VIDEO","PREVENT_DEFAULT","PAUSE_VIDEO"]]
 P9w pivot at exactly 1deg+1e-12 => "LOCKED"
