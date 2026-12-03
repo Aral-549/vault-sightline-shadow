@@ -139,15 +139,15 @@ Source of every entry: `reports/adversarial-1.md` (found by the adversarial pass
 - **Symptom:** with `scaleRef.factorApplied` 1.2 the engine throws `SCALE_MISMATCH`, yet the event list reads "No gap of 0.4 s or more." and both chips read "no data at this time".
 - **Root cause:** `EngineModel.events()` returns `[]` when `run` is null; `Hud.tsx` `EventList` treats `[]` as "no gap".
 - **Stage/module:** app (`engineBridge.ts`, `Hud.tsx`), not engine logic.
-- **Regression case added:** none in `tests/golden/` (no contract applies). App check instead: with `runError` set, the event list must not contain the string "No gap" and must say events are not computed (`reports/probes/app2.py` section 4).
-- **Status:** open
+- **Regression case added:** `app/scripts/b1_check.py` (24/24 pass).
+- **Status:** fixed. Evidence: `reports/app-fix-4.md`.
 
 ## 2026-12-03 -- M7: `step(null, event)` throws a bare TypeError
 - **Symptom:** `step(null, {type:"tick", tMs:0})` throws `TypeError`.
 - **Root cause:** F13 checked event and config but not a missing state.
 - **Stage/module:** CON-PEEL `step`.
 - **Regression case added:** `tests/golden/peel-state-machine.test.ts` CON-PEEL #41 (null and undefined).
-- **Status:** open
+- **Status:** fixed. Evidence: guarded in `engine/peel.ts` `step()`.
 
 ## 2026-12-03 -- M8: float noise in event times
 - **Symptom:** at 30, 15 and 60 Hz, span `endMs` can be `2000.0000000000002`.

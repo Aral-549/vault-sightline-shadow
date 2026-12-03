@@ -39,7 +39,7 @@ Keys: `1` CCTV, `2` Person POV (click, mouse look, W A S D, Shift), `3` Orbit (d
 
 1. **Right-click peel.** In a locked CCTV view, right-click. The view freezes, glides about 20 degrees off axis in 350 ms into 3D, and the surfaces no camera sees fade in as slate shadow with a crimson edge and a hatch. `Esc` or "Return to CCTV" glides back in 300 ms.
 2. **Live blind-spot guard.** Press Play. Two event kinds appear on the timeline, in the event list and as alerts, each with the camera name and the time: hands not observed, and subject not observed. The grey mannequin is drawn only for the body parts the engine says a camera saw (head, torso, left hand, right hand each have their own flag).
-5. **Camera planner.** Open "Planner". Drag a white camera ball in Orbit view, or use the yaw and pitch sliders. Coverage numbers, shadows and events are recomputed by the engine. A camera dragged outside the room shows the engine error code and keeps the last valid result.
+5. **Camera planner.** Open "Planner". Drag a white camera ball in Orbit view, or use the yaw and pitch sliders. "+ Add virtual CAM 03" adds a third, made-up camera to test coverage; "Remove virtual CAM 03" takes it away. Coverage numbers, shadows and events are recomputed by the engine. A camera dragged outside the room shows the engine error code and keeps the last valid result.
 
 ## Two-minute demo script
 
@@ -47,7 +47,7 @@ Times are the scenario clock (the timeline under the view). Numbers are from the
 
 | Time | Do | Say |
 |---|---|---|
-| 0:00 | Open the page and **press Pause first**: the page starts playing at once, so the clock is already moving. Drag the timeline back to 0 s if needed. CAM 01 is shown, locked. | "This is a render of a room scan seen from a guessed ceiling mount. No camera footage exists or is invented." Point at the legend and the limits. |
+| 0:00 | Open the page. It starts paused at 0 s. CAM 01 is shown, locked. | "This is a render of a room scan seen from a guessed ceiling mount. No camera footage exists or is invented." Point at the legend and the limits. |
 | 0:20 | Right-click the view. | "Peel: the same camera, but now in 3D. The dark crimson-edged areas are surfaces no camera sees." Press `Esc` to return. |
 | 0:40 | Press `3` for Orbit. Click the first event in the list, **Subject A: Hands not observed**. Press Play. | "Subject A walks to the wardrobe." |
 | 0:55 | Stop at 9.5 s (or let it run). | "From **7.9 to 11.6 s** (3.7 s) the hands are not observed: hidden by the wardrobe body. Last seen by CAM 02 at 7.8 s. The mannequin loses its hands and the arms stay at rest. We do not draw a reach nobody saw. The small pin is the last observed hand position." |
@@ -71,6 +71,7 @@ Times are the scenario clock (the timeline under the view). Numbers are from the
 
 ## Licences and credits
 
+- This project: MIT, see LICENSE. The Xbot model and the scan keep their own licence notes below.
 - Three.js, React, Vite: MIT.
 - The mannequin `app/public/models/Xbot.glb` is the Xbot model from the three.js examples. Its bones are named `mixamorig:`, so it looks Mixamo-derived. **Its licence is unverified here.** Check it before any public release, or swap the model.
 - Depth Anything V2 small was used offline to build the scan. Check its licence before redistributing the scan. Sentry4D-CV is inspiration only; none of its code is used.
