@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { CoverageResult, GapEvent } from '@engine';
-import { useApp, type Camera } from './store';
+import { useApp, renderMode, type Camera } from './store';
 import { demoAssumption } from './visibility';
 import { plainReason, toErr, type EngineErr, type EngineModel } from './engineBridge';
 import type { actions as Actions } from './Rig';
@@ -205,8 +205,17 @@ function CctvBurnIn() {
     <div className="burnin" aria-hidden>
       <div className="burn-row"><span className="dot" /> <b>{active.label}</b></div>
       <div className="burn-sub">T+{fmt(time)} · SYNTHETIC SCAN VIEW</div>
+      {renderMode() === 'pbr' && <div className="burn-sub skin-tag">Stylised skin, not the real room</div>}
     </div>
   );
+}
+
+/** Orbit, POV and peel have no burn-in, so the skin note needs its own badge there. */
+function SkinBadge() {
+  const view = useApp((s) => s.view);
+  const peeled = useApp((s) => s.peeled);
+  if (renderMode() !== 'pbr' || (view === 'cctv' && !peeled)) return null;
+  return <div className="burnin skin-badge" role="note">SYNTHETIC SCAN VIEW · Stylised skin, not the real room</div>;
 }
 
 function Timeline({ valid }: { valid: EngineModel | null }) {
@@ -251,6 +260,7 @@ export function Hud({ actions }: { actions: typeof Actions }) {
   const cams = useApp((s) => s.cams);
   const plannerOpen = useApp((s) => s.plannerOpen);
   const showProxies = useApp((s) => s.showProxies);
+  const showCones = useApp((s) => s.showCones);
   const lowQuality = useApp((s) => s.lowQuality);
   const loaded = useApp((s) => s.loaded);
   const duration = useApp((s) => s.duration);
@@ -276,10 +286,12 @@ export function Hud({ actions }: { actions: typeof Actions }) {
         <span className="sp" />
         <button className={plannerOpen ? 'on' : ''} onClick={() => set({ plannerOpen: !plannerOpen })}>Planner</button>
         <label className="chk"><input type="checkbox" checked={showProxies} onChange={(e) => set({ showProxies: e.target.checked })} /> Furniture boxes</label>
+        {renderMode() === 'pbr' && !lowQuality && <label className="chk"><input type="checkbox" checked={showCones} onChange={(e) => set({ showCones: e.target.checked })} /> Camera cones</label>}
         <label className="chk"><input type="checkbox" checked={lowQuality} onChange={(e) => set({ lowQuality: e.target.checked })} /> Low quality</label>
       </header>
 
       <CctvBurnIn />
+      <SkinBadge />
 
       <div className="hint" aria-live="polite">
         {peeled ? 'Frozen. Drag to look around. Esc returns.' :

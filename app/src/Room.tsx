@@ -1,7 +1,8 @@
 ﻿import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { renderMode, useApp, type Camera, type Occluder } from './store';
+import { reducedMotion, renderMode, useApp, type Camera, type Occluder } from './store';
+import { FLOOR_PBR, METAL_PBR, WALL_PBR, floorTexture, metalTexture, wallTexture } from './pbrTextures';
 
 function dotTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 32;
@@ -11,7 +12,9 @@ function dotTexture() {
 
 /** points.bin: 16 B per point, float32 xyz + uint8 rgb + pad. Looks only; nothing is raycast against it. */
 export function PointCloud() {
-  if (renderMode() === 'boxes') return null;   // ?render=boxes: no scan points (the engine only uses boxes anyway)
+  const mode = renderMode();
+  useEffect(() => { if (mode === 'pbr') useApp.getState().set({ loaded: true }); }, [mode]);   // no scan to wait for
+  if (mode !== 'points') return null;   // ?render=boxes: no scan points; pbr: stylised skin instead (engine only uses boxes anyway)
   return <PointCloudInner />;
 }
 
@@ -50,6 +53,88 @@ function PointCloudInner() {
 
 /** Soft box shell: floor, and back-faces of walls/ceiling so the near walls drop away when orbiting. */
 export function RoomShell() {
+  return renderMode() === 'pbr' ? <PbrShell /> : <BoxShell />;
+}
+
+/** Same plane as an engine Surface in Shadows.tsx (origin, u, v, inward normal), winding matched to the normal so FrontSide culls the near wall when orbiting outside. UVs are metres. */
+function planeGeo(origin: number[], u: number[], v: number[], n: number[], lift = 0) {
+  const o = origin.map((x, k) => x + n[k] * lift);
+  const p = (a: number, b: number) => [0, 1, 2].map((k) => o[k] + u[k] * a + v[k] * b);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([...p(0, 0), ...p(1, 0), ...p(1, 1), ...p(0, 1)], 3));
+  const lu = Math.hypot(...u), lv = Math.hypot(...v);
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, lu, 0, lu, lv, 0, lv], 2));
+  const cx = u[1] * v[2] - u[2] * v[1], cy = u[2] * v[0] - u[0] * v[2], cz = u[0] * v[1] - u[1] * v[0];
+  g.setIndex(cx * n[0] + cy * n[1] + cz * n[2] >= 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Stylised PBR floor and walls from room-shell.json. No ceiling (none was scanned). Skin only: Shadows.tsx draws on top. */
+function PbrShell() {
+  const { shell } = useApp((s) => s.shell)!;
+  const [w, h, d] = shell.size;
+  const t = useMemo(() => ({ floor: floorTexture(), wall: wallTexture() }), []);
+  useEffect(() => () => { t.floor.dispose(); t.wall.dispose(); }, [t]);
+  const faces = useMemo(() => {
+    const W: [string, number[], number[], number[], number[]][] = [
+      ['wall-x0', [0, 0, 0], [0, 0, d], [0, h, 0], [1, 0, 0]],
+      ['wall-x1', [w, 0, 0], [0, 0, d], [0, h, 0], [-1, 0, 0]],
+      ['wall-z0', [0, 0, 0], [w, 0, 0], [0, h, 0], [0, 0, 1]],
+      ['wall-z1', [0, 0, d], [w, 0, 0], [0, h, 0], [0, 0, -1]],
+    ];
+    return {
+      floor: planeGeo([0, 0, 0], [w, 0, 0], [0, 0, d], [0, 1, 0]),
+      walls: W.map(([id, o, u, v, n]) => ({ id, geo: planeGeo(o, u, v, n), base: planeGeo(o, u, [0, 0.09, 0], n, 0.004) })),
+    };
+  }, [w, h, d]);
+  useEffect(() => () => { faces.floor.dispose(); faces.walls.forEach((x) => { x.geo.dispose(); x.base.dispose(); }); }, [faces]);
+  return (
+    <group>
+      <mesh geometry={faces.floor} receiveShadow>
+        <meshStandardMaterial map={t.floor} color="#ffffff" side={THREE.FrontSide} {...FLOOR_PBR} />
+      </mesh>
+      {faces.walls.map((x) => (
+        <group key={x.id}>
+          <mesh geometry={x.geo} receiveShadow>
+            <meshStandardMaterial map={t.wall} color="#ffffff" side={THREE.FrontSide} {...WALL_PBR} />
+          </mesh>
+          <mesh geometry={x.base}>
+            <meshStandardMaterial color="#0d1118" side={THREE.FrontSide} roughness={0.6} metalness={0.3} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/** Warm LED cove strips along the top of the four walls. They only glow: no light or shadow caster. Pulse is off under reduced motion. */
+export function CoveStrips() {
+  const { shell } = useApp((s) => s.shell)!;
+  const [w, h, d] = shell.size;
+  const mat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#ffb066', toneMapped: false }), []);
+  const base = useMemo(() => new THREE.Color('#ffb066'), []);
+  useEffect(() => () => mat.dispose(), [mat]);
+  useFrame(({ clock }) => {
+    mat.color.copy(base).multiplyScalar(reducedMotion() ? 0.9 : 0.8 + 0.1 * Math.sin(clock.elapsedTime * 1.2));
+  });
+  const y = h - 0.07, e = 0.03;
+  const strips: { p: [number, number, number]; s: [number, number, number] }[] = [
+    { p: [w / 2, y, e], s: [w, 0.02, 0.02] }, { p: [w / 2, y, d - e], s: [w, 0.02, 0.02] },
+    { p: [e, y, d / 2], s: [0.02, 0.02, d] }, { p: [w - e, y, d / 2], s: [0.02, 0.02, d] },
+  ];
+  return (
+    <group>
+      {strips.map((s, i) => (
+        <mesh key={i} position={s.p} material={mat}>
+          <boxGeometry args={s.s} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function BoxShell() {
   const { shell } = useApp((s) => s.shell)!;
   const [w, h, d] = shell.size;
   return (
@@ -75,6 +160,9 @@ export function RoomShell() {
 export function Proxies() {
   const { furniture } = useApp((s) => s.shell)!;
   const show = useApp((s) => s.showProxies);
+  const pbr = renderMode() === 'pbr';
+  const metal = useMemo(() => (pbr ? metalTexture() : null), [pbr]);
+  useEffect(() => () => metal?.dispose(), [metal]);
   if (!show) return null;
   return (
     <group>
@@ -83,9 +171,11 @@ export function Proxies() {
         const c = b.min.map((v, i) => v + size[i] / 2) as [number, number, number];
         return (
           <group key={b.id} position={c}>
-            <mesh>
+            <mesh castShadow={pbr} receiveShadow={pbr}>
               <boxGeometry args={size} />
-              <meshStandardMaterial color="#cfd6de" transparent opacity={0.07} depthWrite={false} />
+              {pbr
+                ? <meshStandardMaterial map={metal} color="#ffffff" {...METAL_PBR} />
+                : <meshStandardMaterial color="#cfd6de" transparent opacity={0.07} depthWrite={false} />}
             </mesh>
             <lineSegments>
               <edgesGeometry args={[new THREE.BoxGeometry(...size)]} />
@@ -115,6 +205,9 @@ function doorAngle(o: Occluder, t: number) {
 export function MovableOccluders() {
   const { occluders } = useApp((s) => s.shell)!;
   const refs = useMemo(() => occluders.map(() => ({ current: null as THREE.Group | null })), [occluders]);
+  const pbr = renderMode() === 'pbr';
+  const metal = useMemo(() => (pbr ? metalTexture() : null), [pbr]);
+  useEffect(() => () => metal?.dispose(), [metal]);
   useFrame(() => {
     const t = useApp.getState().time;
     occluders.forEach((o, i) => {
@@ -131,8 +224,17 @@ export function MovableOccluders() {
           <group key={o.id} position={o.pivot} ref={(g) => { refs[i].current = g; }}>
             <mesh position={c} castShadow>
               <boxGeometry args={size} />
-              <meshStandardMaterial color="#e8edf2" transparent opacity={0.5} roughness={0.8} />
+              {pbr
+                ? <meshStandardMaterial map={metal} color="#ffffff" {...METAL_PBR} />
+                : <meshStandardMaterial color="#e8edf2" transparent opacity={0.5} roughness={0.8} />}
             </mesh>
+            {pbr && (
+              // handle: same pivot group, 0.03 x 0.2 x 0.02 m, fully inside localMin/localMax (the 0.03 m thick door slab)
+              <mesh position={[o.localMax[0] - 0.06, o.localMin[1] + size[1] * 0.5, o.localMin[2] + size[2] / 2]} castShadow>
+                <boxGeometry args={[0.03, 0.2, Math.min(0.02, size[2])]} />
+                <meshStandardMaterial color="#b08d4a" roughness={0.3} metalness={0.9} />
+              </mesh>
+            )}
           </group>
         );
       })}
@@ -162,6 +264,18 @@ const hit = new THREE.Vector3();
 
 function Marker({ cam: c, active, draggable }: { cam: Camera; active: boolean; draggable: boolean }) {
   const dragging = useRef(false);
+  const showCones = useApp((s) => s.showCones);
+  const lowQ = useApp((s) => s.lowQuality);
+  const cone = showCones && renderMode() === 'pbr' && !lowQ;
+  const coneGeo = useMemo(() => {
+    const L = 3, hy = Math.tan(THREE.MathUtils.degToRad(c.fovDeg / 2)) * L, hx = hy * (16 / 9);
+    const q = [[-hx, -hy, -L], [hx, -hy, -L], [hx, hy, -L], [-hx, hy, -L]];
+    const pos = [0, 1, 2, 3].flatMap((i) => [0, 0, 0, ...q[i], ...q[(i + 1) % 4]]);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    return g;
+  }, [c.fovDeg]);
+  useEffect(() => () => coneGeo.dispose(), [coneGeo]);
   const rot = useMemo(() => new THREE.Euler(THREE.MathUtils.degToRad(c.pitchDeg), THREE.MathUtils.degToRad(c.yawDeg), 0, 'YXZ'), [c.pitchDeg, c.yawDeg]);
   const geo = useMemo(() => {
     const half = THREE.MathUtils.degToRad(c.fovDeg / 2);
@@ -198,6 +312,11 @@ function Marker({ cam: c, active, draggable }: { cam: Camera; active: boolean; d
       <lineSegments geometry={geo}>
         <lineBasicMaterial color="#ffffff" transparent opacity={active ? 0.7 : 0.35} />
       </lineSegments>
+      {cone && (
+        <mesh geometry={coneGeo} renderOrder={1}>
+          <meshBasicMaterial color="#cfe2ff" transparent opacity={0.07} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
+        </mesh>
+      )}
     </group>
   );
 }
