@@ -93,6 +93,11 @@ Fractional frame period (F1). Subject `S2` as in case 8 (hands y 0.5, `floorPos`
 | 13e | 10, frames t = 0.0 and 0.099 (step 99, period 100, difference -1) | `SAMPLES_INVALID` |
 | 13f | 10, frames t = 0.0 and 0.101 (step 101, difference +1) | Two spans of 1 frame, no error. |
 
+Added in fix 4 (adversarial-2 M8). Engine time is integer or exact ms; float noise such as `2000.0000000000002` is not allowed in event times.
+| # | hz | Expected |
+|---|---|---|
+| 13g | 30, the run of case 13a | For both events, `endMs` and `durationMs` are finite and within 1e-9 of 2000 (not 0.001 as in 13a). 60 x 1000/30 = 2000 exactly. |
+
 Per-hand flags (F3):
 | # | Input | Expected |
 |---|---|---|
@@ -142,4 +147,4 @@ Loaders (F12):
 - [x] Drafted
 - [ ] Reviewed by a human
 - [ ] Implementation matches this contract
-- [ ] Golden tests exist for every behavior case above
+- [x] Golden tests exist for every behavior case above

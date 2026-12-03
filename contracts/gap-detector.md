@@ -149,5 +149,5 @@ Fractional period (F1). `dtMs = 1000/30 = 33.3333`. Times are `round(k*1000/30)`
 ## Status
 - [x] Drafted
 - [ ] Reviewed by a human
-- [ ] Implementation matches this contract
-- [ ] Golden tests exist for every behavior case above
+- [x] Implementation matches this contract
+- [x] Golden tests exist for every behavior case above

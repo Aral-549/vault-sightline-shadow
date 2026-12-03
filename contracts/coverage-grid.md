@@ -150,5 +150,5 @@ Error order (README order, F6):
 ## Status
 - [x] Drafted
 - [ ] Reviewed by a human
-- [ ] Implementation matches this contract
-- [ ] Golden tests exist for every behavior case above
+- [x] Implementation matches this contract
+- [x] Golden tests exist for every behavior case above

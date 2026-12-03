@@ -297,3 +297,18 @@ describe("CON-RUN fix 3: loaders (F12)", () => {
     expectCode(() => E.loadScene(json), "SHELL_INVALID");
   });
 });
+
+// Added in fix 4 (adversarial-2 M8). Contract: CON-RUN #13g.
+describe("CON-RUN fix 4", () => {
+  test("CON-RUN #13g hz 30: endMs and durationMs within 1e-9 of 2000, finite", () => {
+    const frames = Array.from({ length: 60 }, (_, k) => frame(k / 30, 0.5, [2, 0, 0.04], [1.9, 2.1], 0.04));
+    const r = run(sceneJson(), scenarioJson([{ id: "S2", label: "Subject B", frames }], { hz: 30 }));
+    expect(r.events).toHaveLength(2);
+    for (const e of r.events) {
+      expect(Number.isFinite(e.endMs)).toBe(true);
+      expect(Number.isFinite(e.durationMs)).toBe(true);
+      expect(Math.abs(e.endMs - 2000)).toBeLessThan(1e-9);
+      expect(Math.abs(e.durationMs - 2000)).toBeLessThan(1e-9);
+    }
+  });
+});

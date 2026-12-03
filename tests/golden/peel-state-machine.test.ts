@@ -305,3 +305,13 @@ describe("CON-PEEL fix 3: config checks", () => {
     expect(r.state.name).toBe("PEELING");
   });
 });
+
+// Added in fix 4 (adversarial-2 M7). Contract: CON-PEEL #41.
+describe("CON-PEEL fix 4", () => {
+  test("CON-PEEL #41 step(null, tick) throws PEEL_CONFIG_INVALID", () => {
+    expectCode(() => act(null, { type: "tick", tMs: 0 }), "PEEL_CONFIG_INVALID");
+  });
+  test("CON-PEEL #41 step(undefined, tick) throws PEEL_CONFIG_INVALID", () => {
+    expectCode(() => act(undefined, { type: "tick", tMs: 0 }), "PEEL_CONFIG_INVALID");
+  });
+});

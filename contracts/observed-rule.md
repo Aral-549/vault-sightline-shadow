@@ -103,5 +103,5 @@ Cases the text stated but no test checked (now numbered), and per-hand flags (F3
 ## Status
 - [x] Drafted
 - [ ] Reviewed by a human
-- [ ] Implementation matches this contract
-- [ ] Golden tests exist for every behavior case above
+- [x] Implementation matches this contract
+- [x] Golden tests exist for every behavior case above

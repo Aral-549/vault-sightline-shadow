@@ -112,3 +112,13 @@ No existing case was edited or renumbered. Rule text was changed only where an o
 | F20 | `engine/smoke.ts` moves to `scripts/`. Rule recorded in the README. The engine worker does the move. | README shared rules | none |
 | F21 | A proxy with both `min`/`max` and `localMin`/`pivot`: `PROXY_INVALID`. | CON-VIS inputs | CON-VIS 53 |
 | Untested statements | The statements named in the review's "Cases the contracts state but no golden test checks". | see `reports/contract-fix-3.md` | CON-VIS 55 to 60, CON-OBS 28, 29, CON-COV 39 to 44 |
+
+## Fix 4: response to `reports/adversarial-2.md` (see `reports/contract-fix-4.md`)
+No existing case was edited or renumbered. Numbers by hand, not from the engine. "Reviewed by a human" stays unticked everywhere.
+
+| ID | Ruling | Where | New cases |
+|---|---|---|---|
+| M7 | `step` with a null or undefined state throws `PEEL_CONFIG_INVALID`, never `TypeError`. | CON-PEEL "Cases added in fix 4" | CON-PEEL 41 |
+| M8 | Event `endMs` and `durationMs` are within 1e-9 of the exact value (hz 30, 60 frames: 2000). | CON-RUN | CON-RUN 13g |
+| M9 | Status boxes: "Golden tests exist" ticked in all 8 contracts. "Implementation matches" ticked in 6; left unticked in CON-PEEL and CON-RUN until the engine passes #41 and #13g. BUGLOG: 19 entries set to fixed, entries for B1, M7, M8 added (open). | status boxes, BUGLOG.md | none |
+| B1, M1 to M6 | App findings, no contract change. B1 has no golden case; app check in BUGLOG. | BUGLOG.md | none |

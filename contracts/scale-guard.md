@@ -57,5 +57,5 @@ The error carries both values. `scene.scale` is compared only with the scene's o
 ## Status
 - [x] Drafted
 - [ ] Reviewed by a human
-- [ ] Implementation matches this contract
-- [ ] Golden tests exist for every behavior case above
+- [x] Implementation matches this contract
+- [x] Golden tests exist for every behavior case above

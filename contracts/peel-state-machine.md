@@ -111,6 +111,11 @@ Config checks (F13):
 | 38 | `reducedMotion: "false"` | `PEEL_CONFIG_INVALID` |
 | 39 | `cfg` with `reducedMotion` false. `s = createPeel(cfg)`. Then `cfg.reducedMotion = true`. `step(s, {type:"contextmenu", tMs:1000, wasPlaying:true})`. | state PEELING (not FREE): the machine kept its own copy. |
 
+## Cases added in fix 4 (see `reports/contract-fix-4.md`)
+| # | Input | Expected |
+|---|---|---|
+| 41 | `step(null, {type:"tick", tMs:0})` and `step(undefined, {type:"tick", tMs:0})` | `PEEL_CONFIG_INVALID` (the state is missing or not a state). Never a `TypeError`. Rule: `step` checks that `state` is an object with a valid `name` and `config` before it checks the event; a missing state is reported with the config code because the machine has no config to run. |
+
 ## Edge cases
 - Large tick gap (a tab sleeps): clamped by the time rule; no in-between states are visible.
 - Negative elapsed (clock goes back): treated as 0.
@@ -127,4 +132,4 @@ Config checks (F13):
 - [x] Drafted
 - [ ] Reviewed by a human
 - [ ] Implementation matches this contract
-- [ ] Golden tests exist for every behavior case above
+- [x] Golden tests exist for every behavior case above
