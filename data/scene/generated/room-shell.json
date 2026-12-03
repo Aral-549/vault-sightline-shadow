@@ -1,0 +1,262 @@
+{
+ "format": "vault-sightline-shadow room-shell v1",
+ "units": "metres",
+ "frame": "Three.js right-handed, +Y up, floor y=0",
+ "yawConvention": "forward = (-sin(yaw)cos(pitch), sin(pitch), -cos(yaw)cos(pitch)); yaw 0 looks along -Z (contracts/camera-conventions.md)",
+ "generator": {
+  "script": "scripts/video_to_shell.py",
+  "theme": "vault",
+  "seed": 0,
+  "engine": "cpu",
+  "status": "CANDIDATE, not reviewed",
+  "frames": {
+   "extracted": 63,
+   "sharp": 44,
+   "kept": 44,
+   "warnings": []
+  },
+  "floorInlierFraction": 0.094,
+  "notes": [
+   "occluders left empty: no new box matches the old wardrobe footprint (best IoU 0.10 < 0.5).",
+   "camera cam1: current mount [0.08, 2.57, -0.1] lies outside the new room 1.944 x 2.886 m; re-mounted at the same relative corner [0.12, 2.6, 0.12], aimed at the room centre floor.",
+   "camera cam2: current mount [2.51, 2.62, 2.83] lies outside the new room 1.944 x 2.886 m; re-mounted at the same relative corner [1.824, 2.6, 2.766], aimed at the room centre floor."
+  ]
+ },
+ "pointsTransform": {
+  "description": "scene = scale * R * p_points + translation   (p_points from room-scan/points.bin)",
+  "scale": 1.0,
+  "rotation3x3": [
+   [
+    0.999992,
+    0.003978,
+    4.5e-05
+   ],
+   [
+    -0.003978,
+    0.99974,
+    0.022474
+   ],
+   [
+    4.5e-05,
+    -0.022474,
+    0.999747
+   ]
+  ],
+  "translation": [
+   0.569,
+   0.0301,
+   1.4576
+  ],
+  "scaleRef": {
+   "method": "NOT measured. Scale kept from the scan (phone held about 1.5 m above floor).",
+   "measuredDoorHeightInCloud": null,
+   "factorApplied": 1.0,
+   "basis": "GUESS"
+  },
+  "scaleUncertainty": "+/-20%",
+  "pointsInsideShellPercent": 84.0
+ },
+ "shell": {
+  "note": "Axis-aligned box room fitted from the cloud. Raycast against this, not against points.",
+  "size": [
+   1.944,
+   2.7,
+   2.886
+  ],
+  "min": [
+   0,
+   0,
+   0
+  ],
+  "max": [
+   1.944,
+   2.7,
+   2.886
+  ],
+  "surfaces": {
+   "floor": {
+    "y": 0.0
+   },
+   "ceiling": {
+    "y": 2.7,
+    "basis": "GUESS (never scanned)"
+   },
+   "wallXmin": {
+    "x": 0.0
+   },
+   "wallXmax": {
+    "x": 1.944
+   },
+   "wallZmin": {
+    "z": 0.0
+   },
+   "wallZmax": {
+    "z": 2.886
+   }
+  }
+ },
+ "furniture": [
+  {
+   "id": "obj1",
+   "label": "Object 1 (unclassified cluster)",
+   "kind": "static",
+   "basis": "GUESS",
+   "note": "Axis-aligned box around a height-map cluster above 0.15 m. Height is the 90th percentile of the cloud; not a measured object.",
+   "min": [
+    0.2,
+    0.0,
+    0.2
+   ],
+   "max": [
+    1.3,
+    0.544,
+    2.6
+   ]
+  },
+  {
+   "id": "obj2",
+   "label": "Object 2 (unclassified cluster)",
+   "kind": "static",
+   "basis": "GUESS",
+   "note": "Axis-aligned box around a height-map cluster above 0.15 m. Height is the 90th percentile of the cloud; not a measured object.",
+   "min": [
+    0.6,
+    0.0,
+    2.5
+   ],
+   "max": [
+    1.1,
+    1.402,
+    2.6
+   ]
+  },
+  {
+   "id": "obj3",
+   "label": "Object 3 (unclassified cluster)",
+   "kind": "static",
+   "basis": "GUESS",
+   "note": "Axis-aligned box around a height-map cluster above 0.15 m. Height is the 90th percentile of the cloud; not a measured object.",
+   "min": [
+    1.4,
+    0.0,
+    2.1
+   ],
+   "max": [
+    1.8,
+    1.319,
+    2.6
+   ]
+  },
+  {
+   "id": "obj4",
+   "label": "Object 4 (unclassified cluster)",
+   "kind": "static",
+   "basis": "GUESS",
+   "note": "Axis-aligned box around a height-map cluster above 0.15 m. Height is the 90th percentile of the cloud; not a measured object.",
+   "min": [
+    1.5,
+    0.0,
+    0.2
+   ],
+   "max": [
+    1.8,
+    0.498,
+    0.4
+   ]
+  }
+ ],
+ "occluders": [],
+ "cameras": [
+  {
+   "id": "cam1",
+   "label": "CAM 01 - door corner",
+   "position": [
+    0.12,
+    2.6,
+    0.12
+   ],
+   "yawDeg": -147.2,
+   "pitchDeg": -58.8,
+   "rollDeg": 0.0,
+   "fovDeg": 50.0,
+   "resolution": [
+    1280,
+    720
+   ],
+   "basis": "GUESS (re-mounted: the current-shell mount lies outside the new room)"
+  },
+  {
+   "id": "cam2",
+   "label": "CAM 02 - far corner",
+   "position": [
+    1.824,
+    2.6,
+    2.766
+   ],
+   "yawDeg": 32.8,
+   "pitchDeg": -58.8,
+   "rollDeg": 0.0,
+   "fovDeg": 50.0,
+   "resolution": [
+    1280,
+    720
+   ],
+   "basis": "GUESS (re-mounted: the current-shell mount lies outside the new room)"
+  }
+ ],
+ "walkableFloor": {
+  "outer": [
+   [
+    0.25,
+    0.25
+   ],
+   [
+    1.694,
+    0.25
+   ],
+   [
+    1.694,
+    2.636
+   ],
+   [
+    0.25,
+    2.636
+   ]
+  ],
+  "holesRectXZ": [
+   [
+    0.0,
+    0.0,
+    1.5,
+    2.8
+   ],
+   [
+    0.4,
+    2.3,
+    1.3,
+    2.8
+   ],
+   [
+    1.2,
+    1.9,
+    2.0,
+    2.8
+   ],
+   [
+    1.3,
+    0.0,
+    2.0,
+    0.6
+   ]
+  ],
+  "holesNote": "each hole = [xmin, zmin, xmax, zmax]",
+  "basis": "derived from the guessed proxies"
+ },
+ "guessed": [
+  "scale (+/-20%)",
+  "ceiling height 2.7 (no ceiling points)",
+  "wall positions (2%/98% quantiles of a thin cloud)",
+  "all furniture footprints and heights",
+  "camera mounts (carried from the current shell)"
+ ]
+}

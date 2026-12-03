@@ -33,6 +33,7 @@ interface AppState {
   lowQuality: boolean;
   showProxies: boolean;
   plannerOpen: boolean;
+  showCones: boolean;             // PBR only: additive camera view cones
   dragging: boolean;              // a planner camera is being dragged: orbit must not move
   loaded: boolean;
   set: (p: Partial<AppState>) => void;
@@ -41,7 +42,7 @@ interface AppState {
 export const useApp = create<AppState>((set) => ({
   shell: null, scenarioRaw: null, cams: [], validCams: [], model: null, engineError: null,
   view: 'cctv', camIdx: 0, peeled: false, playing: false, resumeAfterPeel: false,
-  time: 0, duration: 12, lowQuality: false, showProxies: true, plannerOpen: false, dragging: false, loaded: false,
+  time: 0, duration: 12, lowQuality: false, showProxies: true, plannerOpen: false, showCones: true, dragging: false, loaded: false,
   set: (p) => set(p),
 }));
 
@@ -50,6 +51,8 @@ export const useApp = create<AppState>((set) => ({
 export const reducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** `?render=points` (default) draws the scan points. `?render=boxes` hides them: shell, boxes and shadows only. */
-export const renderMode = (): 'points' | 'boxes' =>
-  new URLSearchParams(location.search).get('render') === 'boxes' ? 'boxes' : 'points';
+/** `?render=pbr` (default) draws the stylised skin. `?render=points` draws the scan points. `?render=boxes` hides them: shell, boxes and shadows only. */
+export const renderMode = (): 'pbr' | 'points' | 'boxes' => {
+  const r = new URLSearchParams(location.search).get('render');
+  return r === 'boxes' ? 'boxes' : r === 'points' ? 'points' : 'pbr';
+};
