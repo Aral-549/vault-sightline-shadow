@@ -1,13 +1,13 @@
 # Engine smoke run (not a test)
 
 Real files: `data/scene/room-shell.json`, `data/scenario/scenario.json`. Views are renders of the room scan; scale is a GUESS (+/-20%).
-Run time: 9 ms. Subjects: Subject A (1 span(s), 191 frames), Subject B (1 span(s), 96 frames).
+Run time: 10 ms. Subjects: Subject A (1 span(s), 191 frames), Subject B (1 span(s), 96 frames).
 
 ## Events
 
 | Subject | Type | Start | End | Duration | Blocker | Last seen by | Last seen at | Pin (last seen position) | Open ended |
 |---|---|---|---|---|---|---|---|---|---|
-| Subject A | BLIND_SPOT_GAP | 7.9 s | 11.6 s | 3.7 s | wardrobe | CAM 02 - far corner | 7.8 s | (1.13, 1.09, 2.61) m | false |
+| Subject A | BLIND_SPOT_GAP | 7.9 s | 11.6 s | 3.7 s | wardrobe | CAM 02 - far corner | 7.8 s | (1.33, 1.02, 2.59) m | false |
 | Subject B | SUBJECT_UNOBSERVED | 21.4 s | 24.8 s | 3.4 s | NO_COVERAGE | CAM 01 - door corner | 21.3 s | (1.88, 0.00, 0.38) m | false |
 
 ## Observed per subject

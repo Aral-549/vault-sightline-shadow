@@ -35,16 +35,25 @@ const boxOk = (min: unknown, max: unknown): boolean =>
   isVec3(min) && isVec3(max) && min[0] < max[0] && min[1] < max[1] && min[2] < max[2];
 
 export function validateShell(shell: Box): void {
-  if (!shell || !boxOk(shell.min, shell.max)) throw new EngineError('PROXY_INVALID', 'shell box');
+  if (!shell || typeof shell !== 'object' || !boxOk(shell.min, shell.max)) throw new EngineError('SHELL_INVALID', 'shell box');
 }
 
-/** Shape check of the proxy list (ids unique, boxes valid) and conversion to the local-frame form. */
-export function prepareProxies(proxies: Proxy[]): PreparedProxy[] {
+/**
+ * Shape check of the proxy list (ids unique, also against `occluderIds`; boxes valid) and conversion to
+ * the local-frame form.
+ */
+export function prepareProxies(proxies: Proxy[], occluderIds: Iterable<string> = []): PreparedProxy[] {
   if (!Array.isArray(proxies)) throw new EngineError('PROXY_INVALID', 'proxies is not a list');
-  const ids = new Set<string>();
+  const ids = new Set<string>(occluderIds);
   return proxies.map((p) => {
-    if (!p || typeof p.id !== 'string' || ids.has(p.id)) throw new EngineError('PROXY_INVALID', `proxy ${p?.id}`);
+    if (!p || typeof p !== 'object' || typeof p.id !== 'string' || ids.has(p.id)) {
+      throw new EngineError('PROXY_INVALID', `proxy ${p?.id}`);
+    }
     ids.add(p.id);
+    const raw = p as unknown as Record<string, unknown>;
+    const hasFixed = raw.min !== undefined || raw.max !== undefined;
+    const hasOriented = raw.localMin !== undefined || raw.localMax !== undefined || raw.pivot !== undefined;
+    if (hasFixed && hasOriented) throw new EngineError('PROXY_INVALID', `proxy ${p.id}: both box forms`); // F21
     if (isOriented(p)) {
       if (!boxOk(p.localMin, p.localMax) || !isVec3(p.pivot) || !isFiniteNum(p.rotYDeg)) {
         throw new EngineError('PROXY_INVALID', `oriented proxy ${p.id}`);
@@ -81,7 +90,8 @@ function segmentEntry(pp: PreparedProxy, C: Vec3, Q: Vec3): number | null {
       if (!(a[i] > pp.min[i] + EPS && a[i] < pp.max[i] - EPS)) return null;
       continue;
     }
-    let t1 = (pp.min[i] - a[i]) / d, t2 = (pp.max[i] - a[i]) / d;
+    // Strict interior = the box shrunk by EPS on every side (F5).
+    let t1 = (pp.min[i] + EPS - a[i]) / d, t2 = (pp.max[i] - EPS - a[i]) / d;
     if (t1 > t2) [t1, t2] = [t2, t1];
     if (t1 > lo) lo = t1;
     if (t2 < hi) hi = t2;
@@ -112,17 +122,22 @@ export function checkPlacement(cams: Camera[], shell: Box, pps: PreparedProxy[])
   }
 }
 
-/** Full check for a set of cameras and proxies. Shape errors first, then placement. */
+/**
+ * Full check for a set of cameras and proxies. Shape errors first (README order), then placement.
+ * `moreShape` runs after the shape checks of this module and before placement (e.g. a subject check).
+ */
 export function validateWorld(
   cameras: Camera[],
   shell: Box,
   proxies: Proxy[],
   point?: Vec3,
+  moreShape?: () => void,
 ): { cameras: Required<Camera>[]; pps: PreparedProxy[] } {
-  const cams = validateCameras(cameras);
   validateShell(shell);
+  const cams = validateCameras(cameras);
   const pps = prepareProxies(proxies);
   if (point !== undefined && !isVec3(point)) throw new EngineError('POINT_INVALID');
+  moreShape?.();
   checkPlacement(cams, shell, pps);
   return { cameras: cams, pps };
 }
@@ -145,8 +160,12 @@ export function pointStatePrepared(cam: Required<Camera>, P: Vec3, shell: Box, p
   for (const pp of pps) {
     const t = segmentEntry(pp, cam.position, P);
     if (t === null) continue;
-    if (t < bestT - 1e-12 || (Math.abs(t - bestT) <= 1e-12 && bestId !== null && pp.id < bestId)) {
+    // Ties: entry parameters equal within EPS -> smallest id (F18).
+    if (t < bestT - EPS) {
       bestT = t;
+      bestId = pp.id;
+    } else if (bestId !== null && Math.abs(t - bestT) <= EPS && pp.id < bestId) {
+      bestT = Math.min(t, bestT);
       bestId = pp.id;
     }
   }
@@ -235,19 +254,31 @@ export function poseAt(kfs: Keyframe[], tMs: number, fallbackPos: Vec3): { rotYD
 
 /** Join rule checks. Shell shape + scenario motion by id. Throws OCCLUDER_INVALID. */
 export function validateOccluders(shellOccs: ShellOccluder[], scenOccs: ScenarioOccluder[]): void {
-  const ids = new Set(shellOccs.map((o) => o.id));
+  if (!Array.isArray(shellOccs) || !Array.isArray(scenOccs)) throw new EngineError('OCCLUDER_INVALID', 'occluders is not a list');
+  const byId = new Map<string, ShellOccluder>();
+  for (const s of shellOccs) {
+    if (!s || typeof s !== 'object' || typeof s.id !== 'string') throw new EngineError('OCCLUDER_INVALID', 'shell occluder');
+    byId.set(s.id, s);
+  }
   for (const o of scenOccs) {
-    if (!ids.has(o.id)) throw new EngineError('OCCLUDER_INVALID', `${o.id}: no shell occluder`);
+    if (!o || typeof o !== 'object' || !byId.has(o.id)) throw new EngineError('OCCLUDER_INVALID', `${o?.id}: no shell occluder`);
     if (o.interpolation !== undefined && o.interpolation !== 'linear') {
       throw new EngineError('OCCLUDER_INVALID', `${o.id}: interpolation ${o.interpolation}`);
     }
     validateKeyframes(o.keyframes, o.id);
     if (o.pivot !== undefined && !isVec3(o.pivot)) throw new EngineError('OCCLUDER_INVALID', `${o.id}: pivot`);
   }
+  // F15: a pivot is needed wherever the pose falls back on the shell pivot.
+  for (const s of shellOccs) {
+    const scen = scenOccs.find((o) => o.id === s.id);
+    const needsPivot = !scen || (scen.pivot === undefined && !scen.keyframes.every((k) => k.pos !== undefined));
+    if (needsPivot && !isVec3(s.shellPivot ?? s.pivot)) throw new EngineError('OCCLUDER_INVALID', `${s.id}: no pivot`);
+  }
 }
 
 /** One oriented proxy at time tMs. Scenario motion wins; without it the leaf is held at rotY 0 at the shell pivot. */
 export function occluderProxy(shellOcc: ShellOccluder, scenOcc: ScenarioOccluder | undefined, tMs: number): OrientedProxy {
+  if (!Number.isInteger(tMs)) throw new EngineError('OCCLUDER_INVALID', `tMs ${tMs} is not a finite integer`); // F17
   const shellPivot = (shellOcc.shellPivot ?? shellOcc.pivot) as Vec3;
   let rotYDeg = 0;
   let pivot: Vec3 = shellPivot;
@@ -258,7 +289,6 @@ export function occluderProxy(shellOcc: ShellOccluder, scenOcc: ScenarioOccluder
   }
   return { id: shellOcc.id, pivot, rotYDeg, localMin: shellOcc.localMin, localMax: shellOcc.localMax };
 }
-
 /** Pose of one occluder at tMs: `{rotYDeg, pos}` (pos is the pivot). Throws OCCLUDER_INVALID on a bad join. */
 export function occluderPose(
   shellOcc: ShellOccluder,

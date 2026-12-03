@@ -29,8 +29,8 @@ export interface PeelState {
   startPose: PeelPose | null;
   wasPlaying: boolean;
   freePose: PeelPose | null;
-  /** Non-enumerable: the config travels with the state so step(state, event) stays pure. */
-  readonly config: PeelConfig;
+  /** Own copy of the config. It travels with the state so step(state, event) stays pure and the state is plain data. */
+  config: PeelConfig;
 }
 
 export type PeelEvent =
@@ -49,20 +49,45 @@ export interface PeelResult {
 const ease = (u: number): number => 1 - Math.pow(1 - Math.min(1, Math.max(0, u)), 3);
 const copyPose = (p: PeelPose): PeelPose => ({ position: [...p.position] as Vec3, yawDeg: p.yawDeg, pitchDeg: p.pitchDeg });
 
+const copyConfig = (c: PeelConfig): PeelConfig => ({
+  lockedPose: copyPose(c.lockedPose),
+  pivot: [...c.pivot] as Vec3,
+  reducedMotion: c.reducedMotion,
+});
+
+/** Plain data only (F14): own enumerable fields, no hidden fields, no undefined, nothing shared with the caller. */
 function make(
   config: PeelConfig,
   s: { name: PeelName; startMs: number | null; startPose: PeelPose | null; wasPlaying: boolean; freePose: PeelPose | null },
 ): PeelState {
-  const st = { ...s } as PeelState;
-  Object.defineProperty(st, 'config', { value: config, enumerable: false });
-  return st;
+  return {
+    name: s.name,
+    startMs: s.startMs,
+    startPose: s.startPose ? copyPose(s.startPose) : null,
+    wasPlaying: s.wasPlaying,
+    freePose: s.freePose ? copyPose(s.freePose) : null,
+    config: copyConfig(config),
+  };
 }
 
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** F13. Shape of a pose: position 3 finite numbers, finite yaw and pitch. */
+const poseOk = (p: unknown): boolean =>
+  isObj(p) && isVec3(p.position) && isFiniteNum(p.yawDeg) && isFiniteNum(p.pitchDeg);
+
 export function createPeel(config: PeelConfig): PeelState {
-  const lp = config?.lockedPose;
-  if (!lp || !isVec3(lp.position) || !isFiniteNum(lp.yawDeg) || !isFiniteNum(lp.pitchDeg) || !isVec3(config.pivot)) {
-    throw new EngineError('PIVOT_OFF_AXIS', 'config shape');
+  const c = config as unknown;
+  if (
+    !isObj(c) ||
+    !poseOk(c.lockedPose) ||
+    Math.abs((c.lockedPose as PeelPose).pitchDeg) > 90 + EPS ||
+    !isVec3(c.pivot) ||
+    typeof c.reducedMotion !== 'boolean'
+  ) {
+    throw new EngineError('PEEL_CONFIG_INVALID', 'config shape');
   }
+  const lp = config.lockedPose;
   const { forward } = cameraBasis({ yawDeg: normaliseYaw(lp.yawDeg), pitchDeg: lp.pitchDeg });
   const dir = [0, 1, 2].map((i) => config.pivot[i] - lp.position[i]);
   const len = Math.hypot(dir[0], dir[1], dir[2]);
@@ -79,6 +104,21 @@ export function createPeel(config: PeelConfig): PeelState {
   return make(config, { name: 'LOCKED', startMs: null, startPose: null, wasPlaying: false, freePose: null });
 }
 
+/** F13. Runs in every state, before the state is touched. */
+function checkEvent(event: unknown): void {
+  const bad = (m: string): never => {
+    throw new EngineError('PEEL_EVENT_INVALID', m);
+  };
+  if (!isObj(event)) return bad('event is not an object');
+  const type = event.type;
+  if (type === 'orbitEnd') {
+    if (!poseOk(event.pose)) bad('orbitEnd pose');
+    return;
+  }
+  if (type !== 'contextmenu' && type !== 'escape' && type !== 'returnButton' && type !== 'tick') bad(`type ${String(type)}`);
+  if (!Number.isInteger(event.tMs)) bad('tMs must be a finite integer');
+  if (type === 'contextmenu' && typeof event.wasPlaying !== 'boolean') bad('wasPlaying');
+}
 /** Locked pose turned about the vertical axis through the pivot by `aDeg`. */
 function peelPose(c: PeelConfig, aDeg: number): PeelPose {
   const a = aDeg * RAD, ca = Math.cos(a), sa = Math.sin(a);
@@ -120,6 +160,7 @@ function poseOf(s: PeelState, tMs: number): PeelPose {
 
 /** Pure. Applies the time rule first (as a tick), then the event. */
 export function step(state: PeelState, event: PeelEvent): PeelResult {
+  checkEvent(event);
   const c = state.config;
   const actions: PeelAction[] = [];
   let s = state;

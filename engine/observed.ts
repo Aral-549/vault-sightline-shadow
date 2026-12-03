@@ -1,3 +1,4 @@
+import { EPS } from './camera';
 import { EngineError, isVec3 } from './errors';
 import {
   cmp,
@@ -30,6 +31,10 @@ export interface ObservedResult {
   head: GroupResult;
   torso: GroupResult;
   hands: GroupResult;
+  /** One flag per hand, in handsWorld order (left, right): seen by at least one camera. */
+  handsSeen: boolean[];
+  /** The hand points that were tested, same order as handsSeen. */
+  handsWorld: Vec3[];
   handsPerCamera: CameraEntry[];
   subjectPerCamera: CameraEntry[];
   /** Hands mean, used by CON-GAP samples. */
@@ -80,7 +85,7 @@ export function summariseCamera(camId: string, points: PointInput[], meanDistanc
   let best: PointInput | null = null;
   for (const p of points) {
     if (p.state !== 'BLOCKED' && p.state !== 'INSIDE') continue;
-    if (best === null || p.distance < best.distance - 1e-12) best = p;
+    if (best === null || p.distance < best.distance - EPS) best = p; // tie within EPS: first in list (F18)
   }
   if (best) {
     return { camId, state: best.state as 'BLOCKED' | 'INSIDE', distance: meanDistance, blockerId: best.blockerId };
@@ -102,6 +107,7 @@ export function observePrepared(
   const sorted = [...cams].sort((a, b) => cmp(a.id, b.id));
 
   const group = { head: new Set<string>(), torso: new Set<string>(), hands: new Set<string>() };
+  const handSeen: boolean[] = hands.map(() => false);
   const handsPerCamera: CameraEntry[] = [];
   const subjectPerCamera: CameraEntry[] = [];
 
@@ -112,7 +118,12 @@ export function observePrepared(
     });
     if (states[0].state === 'SEEN') group.head.add(cam.id);
     if (states[1].state === 'SEEN') group.torso.add(cam.id);
-    if (states.slice(2).some((s) => s.state === 'SEEN')) group.hands.add(cam.id);
+    states.slice(2).forEach((s, i) => {
+      if (s.state === 'SEEN') {
+        handSeen[i] = true;
+        group.hands.add(cam.id);
+      }
+    });
     handsPerCamera.push(summariseCamera(cam.id, states.slice(2), dist(cam.position, handsMean)));
     subjectPerCamera.push(summariseCamera(cam.id, states, dist(cam.position, allMean)));
   }
@@ -126,6 +137,8 @@ export function observePrepared(
     head: head_,
     torso: torso_,
     hands: hands_,
+    handsSeen: handSeen,
+    handsWorld: hands,
     handsPerCamera,
     subjectPerCamera,
     handsMean,
@@ -134,8 +147,10 @@ export function observePrepared(
 
 /** Public: `observe(world, cameras, frame)`. Validates everything, then evaluates one subject frame. */
 export function observe(world: World, cameras: Camera[], frame: SubjectFrame): ObservedResult {
-  const v = validateWorld(cameras, world.shell, world.proxies ?? []);
-  subjectPoints(frame);
+  // F6: the subject is a shape check, so it comes before placement errors.
+  const v = validateWorld(cameras, world.shell, world.proxies ?? [], undefined, () => {
+    subjectPoints(frame);
+  });
   return observePrepared(frame, v.cameras, world.shell, v.pps);
 }
 
@@ -148,8 +163,15 @@ export function pinPositions(series: { observed: boolean; floorPos: Vec3 }[]): (
  * Pin rule. Input: one presence span in time order. Output per frame: `null` when observed,
  * else `{pos}` = floorPos of the latest earlier observed frame, or `{pos:null}` ("position unknown").
  * The floorPos of an unobserved frame is never used.
+ * Input check (F8): a list of `{observed: boolean, floorPos: 3 finite numbers}`, else SUBJECT_INVALID.
  */
 export function computePins(series: { observed: boolean; floorPos: Vec3 }[]): ({ pos: Vec3 | null } | null)[] {
+  if (!Array.isArray(series)) throw new EngineError('SUBJECT_INVALID', 'series is not a list');
+  series.forEach((f, i) => {
+    if (!f || typeof f.observed !== 'boolean' || !isVec3(f.floorPos)) {
+      throw new EngineError('SUBJECT_INVALID', `series[${i}]`);
+    }
+  });
   let last: Vec3 | null = null;
   return series.map((f) => {
     if (f.observed) {

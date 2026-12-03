@@ -6,7 +6,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test:golden": "vitest run --config vitest.config.ts",
-    "smoke": "tsx engine/smoke.ts"
+    "smoke": "tsx scripts/smoke.ts"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

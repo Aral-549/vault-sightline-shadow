@@ -48,7 +48,9 @@ const roundHalfUp = (v: number, k: number): number => {
 
 /** Pure summary step (CON-COV case 21). */
 export function summarise(seen: number, total: number): Pick<HeightCoverage, 'visiblePct' | 'mutualBlindPct' | 'mutualBlindAreaM2'> {
-  if (!(total > 0)) throw new EngineError('GRID_EMPTY', 'total is 0');
+  if (total === 0) throw new EngineError('GRID_EMPTY', 'total is 0'); // checked first (F10)
+  if (!Number.isInteger(total) || total < 0) throw new EngineError('SUMMARY_INVALID', 'total');
+  if (!Number.isInteger(seen) || seen < 0 || seen > total) throw new EngineError('SUMMARY_INVALID', 'seen');
   const visible = (100 * seen) / total;
   return {
     visiblePct: roundHalfUp(visible, 10),
@@ -57,13 +59,22 @@ export function summarise(seen: number, total: number): Pick<HeightCoverage, 'vi
   };
 }
 
-/** walkableFloor.outer (four corners of an axis-aligned rectangle) to a FloorRect. */
+/**
+ * walkableFloor.outer (four corners of an axis-aligned rectangle, either winding) to a FloorRect.
+ * Every one of the 4 edges, the closing one included, must be parallel to an axis and longer than EPS (F11).
+ */
 export function floorRectFromOuter(outer: number[][]): FloorRect {
   const ok =
     Array.isArray(outer) &&
     outer.length === 4 &&
     outer.every((p) => Array.isArray(p) && p.length === 2 && p.every(isFiniteNum));
   if (!ok) throw new EngineError('FLOOR_NOT_RECT', 'need 4 corners');
+  for (let i = 0; i < 4; i++) {
+    const a = outer[i], b = outer[(i + 1) % 4];
+    const dx = Math.abs(b[0] - a[0]), dz = Math.abs(b[1] - a[1]);
+    const axisParallel = (dx <= EPS && dz > EPS) || (dz <= EPS && dx > EPS);
+    if (!axisParallel) throw new EngineError('FLOOR_NOT_RECT', `edge ${i} is not axis-parallel`);
+  }
   const xs = [...new Set(outer.map((p) => p[0]))];
   const zs = [...new Set(outer.map((p) => p[1]))];
   const corners = new Set(outer.map((p) => `${p[0]},${p[1]}`));
@@ -71,6 +82,16 @@ export function floorRectFromOuter(outer: number[][]): FloorRect {
   return { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
 }
 
+/** F4: a list of [xmin, zmin, xmax, zmax], 4 finite numbers each, min <= max. */
+function validateHoles(holes: unknown): number[][] {
+  if (!Array.isArray(holes)) throw new EngineError('HOLE_INVALID', 'holes is not a list');
+  for (const h of holes) {
+    if (!Array.isArray(h) || h.length !== 4 || !h.every(isFiniteNum) || h[0] > h[2] || h[1] > h[3]) {
+      throw new EngineError('HOLE_INVALID', JSON.stringify(h));
+    }
+  }
+  return holes as number[][];
+}
 function axis(min: number, max: number): number[] {
   const out: number[] = [];
   for (let i = 0; ; i++) {
@@ -88,8 +109,8 @@ function axis(min: number, max: number): number[] {
 export function computeCoverage(input: CoverageInput, cameras?: Camera[], floorRect?: FloorRect, holeList?: number[][]): CoverageResult {
   if (cameras !== undefined) input = { ...input, cameras, floorRect, holes: holeList };
   const { shell } = input;
-  const cams = validateCameras(input.cameras ?? []);
   validateShell(shell);
+  const cams = validateCameras(input.cameras ?? []);
   const pps: PreparedProxy[] = prepareProxies(input.proxies ?? []);
   const rect = input.floorRect ?? floorRectFromOuter(input.floorOuter as number[][]);
   if (
@@ -98,6 +119,7 @@ export function computeCoverage(input: CoverageInput, cameras?: Camera[], floorR
   ) {
     throw new EngineError('FLOOR_NOT_RECT', 'floorRect min/max');
   }
+  const holes = validateHoles(input.holes ?? []);
   checkPlacement(cams, shell, pps);
   if (
     !(
@@ -109,7 +131,10 @@ export function computeCoverage(input: CoverageInput, cameras?: Camera[], floorR
   ) {
     throw new EngineError('FLOOR_RECT_OUTSIDE_SHELL');
   }
-  const holes = input.holes ?? [];
+  // F9: both planes must lie inside the shell, whatever the cameras.
+  for (const y of [FLOOR_Y, HAND_Y]) {
+    if (!(y >= shell.min[1] - EPS && y <= shell.max[1] + EPS)) throw new EngineError('HEIGHT_OUTSIDE_SHELL', ('y = ' + y));
+  }
   const xs = axis(rect.minX, rect.maxX);
   const zs = axis(rect.minZ, rect.maxZ);
 

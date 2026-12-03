@@ -1,7 +1,7 @@
 // Smoke run on the real data. Not a test. Writes reports/engine-smoke.md.
-// Node-only script: it reads files, so it is not part of the pure engine API (not exported from index.ts).
+// Node-only script (reads files), so it lives in scripts/, not in engine/ (fix 3 F20). Run from the project root.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { loadScene, loadScenario, runScenario, computeCoverage, occluderProxy } from './index';
+import { loadScene, loadScenario, runScenario, computeCoverage, occluderProxy } from '../engine/index';
 
 const scene = loadScene(JSON.parse(readFileSync('data/scene/room-shell.json', 'utf8')));
 const scenario = loadScenario(JSON.parse(readFileSync('data/scenario/scenario.json', 'utf8')));

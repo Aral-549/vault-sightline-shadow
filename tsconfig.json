@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["engine/**/*.ts", "tests/**/*.ts", "vitest.config.ts"]
+  "include": ["engine/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts", "vitest.config.ts"]
 }
