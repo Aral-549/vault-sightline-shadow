@@ -63,3 +63,17 @@ button:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-off
 .evbar.out { background: repeating-linear-gradient(90deg, #93a0ae 0 3px, transparent 3px 6px); border: 1px dashed #93a0ae; top: 10px; }
 .evbars { height: 20px; }
 .tag.out { color: #93a0ae; }
+
+/* Patches: CCTV burn-in, Honesty Score badge, collapsible limits, planner actions */
+.burnin { position: fixed; top: 68px; left: 12px; padding: 8px 12px; border-radius: 10px; background: rgba(10,14,19,.82); border: 1px solid var(--line); backdrop-filter: blur(8px); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; pointer-events: none; }
+.burn-row { display: flex; align-items: center; gap: 7px; color: #fff; }
+.burn-sub { color: var(--dim); font-size: 11px; margin-top: 2px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--crimson); display: inline-block; }
+.limits { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 6px; }
+.limits summary { cursor: pointer; font-size: 12px; color: var(--dim); list-style: none; }
+.limits summary::-webkit-details-marker { display: none; }
+.limits summary::before { content: '▸ '; }
+.limits[open] summary::before { content: '▾ '; }
+.prow { display: grid; gap: 6px; margin-top: 6px; }
+.wide.accent { background: rgba(16,185,129,.22); color: #d1fae5; border: 1px solid rgba(16,185,129,.45); }
+.wide.accent:hover:not(:disabled) { background: rgba(16,185,129,.35); color: #fff; }

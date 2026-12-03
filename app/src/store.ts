@@ -40,7 +40,7 @@ interface AppState {
 
 export const useApp = create<AppState>((set) => ({
   shell: null, scenarioRaw: null, cams: [], validCams: [], model: null, engineError: null,
-  view: 'cctv', camIdx: 0, peeled: false, playing: true, resumeAfterPeel: false,
+  view: 'cctv', camIdx: 0, peeled: false, playing: false, resumeAfterPeel: false,
   time: 0, duration: 12, lowQuality: false, showProxies: true, plannerOpen: false, dragging: false, loaded: false,
   set: (p) => set(p),
 }));

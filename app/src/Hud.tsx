@@ -166,24 +166,103 @@ function Planner({ model, err }: { model: EngineModel | null; err: EngineErr | n
           <label className="sl">Pitch {c.pitchDeg.toFixed(0)}°<input type="range" min={-90} max={0} step={1} value={c.pitchDeg} onChange={(e) => patch(c.id, { pitchDeg: Number(e.target.value) })} /></label>
         </fieldset>
       ))}
-      <button className="wide" onClick={() => set({ cams: shell.cameras })}>Reset cameras</button>
+      <div className="prow">
+        {!cams.some((c) => c.id === 'cam_virtual') ? (
+          <button className="wide accent" onClick={() => {
+            const [w, , d] = shell.shell.size;
+            const h = Math.min(2.6, shell.shell.surfaces.ceiling.y - 0.1);
+            const vc: Camera = {
+              id: 'cam_virtual',
+              label: 'CAM 03 - virtual',
+              position: [Number((w * 0.15).toFixed(2)), Number(h.toFixed(2)), Number((d * 0.88).toFixed(2))],
+              yawDeg: -140,
+              pitchDeg: -45,
+              rollDeg: 0,
+              fovDeg: 68,
+            };
+            set({ cams: [...cams, vc] });
+          }}>+ Add virtual CAM 03</button>
+        ) : (
+          <button className="wide" onClick={() => set({ cams: cams.filter((c) => c.id !== 'cam_virtual') })}>Remove virtual CAM 03</button>
+        )}
+        <button className="wide" onClick={() => set({ cams: shell.cameras })}>Reset cameras</button>
+      </div>
     </aside>
   );
 }
 
+function CctvBurnIn() {
+  const view = useApp((s) => s.view);
+  const peeled = useApp((s) => s.peeled);
+  const camIdx = useApp((s) => s.camIdx);
+  const validCams = useApp((s) => s.validCams);
+  const cams = useApp((s) => s.cams);
+  const time = useApp((s) => s.time);
+  if (view !== 'cctv' || peeled) return null;
+  const active = (validCams.length ? validCams : cams)[camIdx] ?? cams[0];
+  if (!active) return null;
+  return (
+    <div className="burnin" aria-hidden>
+      <div className="burn-row"><span className="dot" /> <b>{active.label}</b></div>
+      <div className="burn-sub">T+{fmt(time)} · SYNTHETIC SCAN VIEW</div>
+    </div>
+  );
+}
+
+function Timeline({ valid }: { valid: EngineModel | null }) {
+  const time = useApp((s) => s.time);
+  const duration = useApp((s) => s.duration);
+  const playing = useApp((s) => s.playing);
+  const peeled = useApp((s) => s.peeled);
+  const set = useApp((s) => s.set);
+  const evBars = useMemo(() => valid?.events() ?? [], [valid]);
+  const outBars = useMemo(() => (valid ? outsideAll(valid) : []), [valid]);
+  return (
+    <footer className="timeline">
+      <button onClick={() => set({ playing: !playing })} aria-label={playing ? 'Pause' : 'Play'} disabled={peeled}>{playing ? 'Pause' : 'Play'}</button>
+      <div className="track">
+        <input type="range" min={0} max={duration} step={0.05} value={time} aria-label="Timeline"
+          disabled={peeled} onChange={(e) => set({ time: Number(e.target.value), playing: false })} />
+        <div className="evbars" aria-hidden>
+          {outBars.map((o) => (
+            <span key={`o${o.id}${o.startMs}`} className="evbar out"
+              style={{ left: `${(o.startMs / 1000 / duration) * 100}%`, width: `${Math.max(0.6, ((o.endMs - o.startMs) / 1000 / duration) * 100)}%` }}
+              title={`Not in the room ${sec(o.startMs)} to ${sec(o.endMs)} s`} />
+          ))}
+          {evBars.map((e) => (
+            <span key={`${e.subjectId}${e.type}${e.startMs}`} className={e.type === 'BLIND_SPOT_GAP' ? 'evbar gap' : 'evbar unobs'}
+              style={{ left: `${(e.startMs / 1000 / duration) * 100}%`, width: `${Math.max(0.6, (e.durationMs / 1000 / duration) * 100)}%` }}
+              title={`${e.type} ${sec(e.startMs)} to ${sec(e.endMs)} s`} />
+          ))}
+        </div>
+      </div>
+      <span className="t">{fmt(time)} / {fmt(duration)}</span>
+    </footer>
+  );
+}
+
 export function Hud({ actions }: { actions: typeof Actions }) {
-  const s = useApp();
-  const { shell, view, camIdx, peeled, model, engineError } = s;
-  const cams = s.cams;
-  const pt = shell!.pointsTransform;
+  const shell = useApp((s) => s.shell)!;
+  const view = useApp((s) => s.view);
+  const camIdx = useApp((s) => s.camIdx);
+  const peeled = useApp((s) => s.peeled);
+  const model = useApp((s) => s.model);
+  const engineError = useApp((s) => s.engineError);
+  const cams = useApp((s) => s.cams);
+  const plannerOpen = useApp((s) => s.plannerOpen);
+  const showProxies = useApp((s) => s.showProxies);
+  const lowQuality = useApp((s) => s.lowQuality);
+  const loaded = useApp((s) => s.loaded);
+  const duration = useApp((s) => s.duration);
+  const scenarioExpected = useApp((s) => !!s.scenarioRaw);
+  const set = useApp((s) => s.set);
+
+  const pt = shell.pointsTransform;
   const basis = pt.scaleRef?.basis;
   const unc = pt.scaleUncertainty ?? 'uncertainty unknown';
   const scaleNote = basis === 'GUESS' ? `Scale is a GUESS (${unc}).` : basis ? `Scale basis: ${basis} (${unc}).` : 'Scale basis unknown.';
   const valid = useValid();
-  const scenarioExpected = !!s.scenarioRaw;
-  const events = valid?.events() ?? [];
-  const evBars = useMemo(() => events, [valid]); // eslint-disable-line react-hooks/exhaustive-deps
-  const outBars = valid ? outsideAll(valid) : [];
+
   return (
     <>
       <header className="bar" role="toolbar" aria-label="Views">
@@ -195,10 +274,12 @@ export function Hud({ actions }: { actions: typeof Actions }) {
         <button className={view === 'pov' ? 'on' : ''} aria-pressed={view === 'pov'} onClick={() => actions.goto('pov')}>Person POV</button>
         <button className={view === 'orbit' ? 'on' : ''} aria-pressed={view === 'orbit'} onClick={() => actions.goto('orbit')}>Orbit</button>
         <span className="sp" />
-        <button className={s.plannerOpen ? 'on' : ''} onClick={() => s.set({ plannerOpen: !s.plannerOpen })}>Planner</button>
-        <label className="chk"><input type="checkbox" checked={s.showProxies} onChange={(e) => s.set({ showProxies: e.target.checked })} /> Furniture boxes</label>
-        <label className="chk"><input type="checkbox" checked={s.lowQuality} onChange={(e) => s.set({ lowQuality: e.target.checked })} /> Low quality</label>
+        <button className={plannerOpen ? 'on' : ''} onClick={() => set({ plannerOpen: !plannerOpen })}>Planner</button>
+        <label className="chk"><input type="checkbox" checked={showProxies} onChange={(e) => set({ showProxies: e.target.checked })} /> Furniture boxes</label>
+        <label className="chk"><input type="checkbox" checked={lowQuality} onChange={(e) => set({ lowQuality: e.target.checked })} /> Low quality</label>
       </header>
+
+      <CctvBurnIn />
 
       <div className="hint" aria-live="polite">
         {peeled ? 'Frozen. Drag to look around. Esc returns.' :
@@ -214,37 +295,21 @@ export function Hud({ actions }: { actions: typeof Actions }) {
       <aside className="legend" aria-label="Legend and limits">
         <div className="row"><span className="sw" aria-hidden /> <b>Not observed</b> <span className="dim">no camera sees this surface</span></div>
         <div className="row"><span className="pin" aria-hidden /> <b>Pin</b> <span className="dim">a person no camera observed (never a body)</span></div>
-        <p className="dim small">Views are renders of a room scan, not camera footage. {scaleNote} The ceiling was not scanned. Camera mounts are guessed. Boxes are proxies. Shadows are computed on the boxes, not on the points.</p>
-        <p className="dim small">Pose is illustrative, from tracked points. A body is drawn only while the engine says it is observed; head, torso and each hand only while a camera sees them. Legs and arms are animation; only head, torso and hands follow what cameras saw.</p>
-        <p className="dim small">The 3D view is a demonstrative aid, not evidence. Each event keeps its camera name and time so a person can open the original frame.</p>
+        <details className="limits" open>
+          <summary>Limits &amp; honesty notes</summary>
+          <p className="dim small">Views are renders of a room scan, not camera footage. {scaleNote} The ceiling was not scanned. Camera mounts are guessed. Boxes are proxies. Shadows are computed on the boxes, not on the points.</p>
+          <p className="dim small">Pose is illustrative, from tracked points. A body is drawn only while the engine says it is observed; head, torso and each hand only while a camera sees them. Legs and arms are animation; only head, torso and hands follow what cameras saw.</p>
+          <p className="dim small">The 3D view is a demonstrative aid, not evidence. Each event keeps its camera name and time so a person can open the original frame.</p>
+        </details>
         {demo && <p className="small demo">DEMO: engine ignored, all subjects assumed observed.</p>}
-        {!s.loaded && <p className="dim small">Loading scan…</p>}
+        {!loaded && <p className="dim small">Loading scan…</p>}
       </aside>
 
-      {valid && !s.plannerOpen && <EventList model={valid} />}
-      {!valid && !s.plannerOpen && scenarioExpected && <aside className="events" aria-label="Events"><h3>Live guard events</h3><NotComputed /></aside>}
-      {s.plannerOpen && <Planner model={model} err={engineError} />}
+      {valid && !plannerOpen && <EventList model={valid} />}
+      {!valid && !plannerOpen && scenarioExpected && <aside className="events" aria-label="Events"><h3>Live guard events</h3><NotComputed /></aside>}
+      {plannerOpen && <Planner model={model} err={engineError} />}
 
-      <footer className="timeline">
-        <button onClick={() => s.set({ playing: !s.playing })} aria-label={s.playing ? 'Pause' : 'Play'} disabled={peeled}>{s.playing ? 'Pause' : 'Play'}</button>
-        <div className="track">
-          <input type="range" min={0} max={s.duration} step={0.05} value={s.time} aria-label="Timeline"
-            disabled={peeled} onChange={(e) => s.set({ time: Number(e.target.value), playing: false })} />
-          <div className="evbars" aria-hidden>
-            {outBars.map((o) => (
-              <span key={`o${o.id}${o.startMs}`} className="evbar out"
-                style={{ left: `${(o.startMs / 1000 / s.duration) * 100}%`, width: `${Math.max(0.6, ((o.endMs - o.startMs) / 1000 / s.duration) * 100)}%` }}
-                title={`Not in the room ${sec(o.startMs)} to ${sec(o.endMs)} s`} />
-            ))}
-            {evBars.map((e) => (
-              <span key={`${e.subjectId}${e.type}${e.startMs}`} className={e.type === 'BLIND_SPOT_GAP' ? 'evbar gap' : 'evbar unobs'}
-                style={{ left: `${(e.startMs / 1000 / s.duration) * 100}%`, width: `${Math.max(0.6, (e.durationMs / 1000 / s.duration) * 100)}%` }}
-                title={`${e.type} ${sec(e.startMs)} to ${sec(e.endMs)} s`} />
-            ))}
-          </div>
-        </div>
-        <span className="t">{fmt(s.time)} / {fmt(s.duration)}</span>
-      </footer>
+      <Timeline valid={valid} />
     </>
   );
 }
