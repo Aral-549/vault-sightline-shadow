@@ -5,7 +5,7 @@ Pass: golden tests for contract-fix-3, CON-OBS #11-14, BUGLOG. Written from the 
 ## Cases added per file (existing tests untouched, new `describe` blocks appended)
 | File | Cases |
 |---|---|
-| `tests/golden/run-scenario.test.ts` | CON-RUN #13a-13f, #14, #15, #22, #16-#21, #L4-#L10 (24 tests) |
+| `tests/golden/run-scenario.test.ts` | CON-RUN #13a-13f, #14, #15, #22, #16-#21, #L4-#L10 (22 tests) |
 | `tests/golden/gap-detector.test.ts` | CON-GAP #38-#55 (18) |
 | `tests/golden/observed-rule.test.ts` | CON-OBS #24-#30 (7); #11-#14 turned from `test.todo` into real tests (4) |
 | `tests/golden/coverage-grid.test.ts` | CON-COV #23-#44 (22) |
@@ -79,3 +79,4 @@ Counts above are the run at the time of writing. Nothing in the new CON-GAP, CON
 - BUGLOG statuses are all `open`. A person closes each entry after the engine fix and a green run.
 - CON-GAP #54 asserts `SAMPLES_INVALID` for `dtMs` 0, NaN, -5 (contract text, no number). Fine as written.
 - Files I did not stage: other chats' changes in `app/` and `engine/` are in the working tree.
+
