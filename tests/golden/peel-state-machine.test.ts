@@ -216,3 +216,92 @@ describe("CON-PEEL pivot (createPeel)", () => {
     expectNoThrow(() => E.createPeel(camCfg([0, 1.5, -4])));
   });
 });
+
+// ---------------------------------------------------------------------------
+// Cases added in fix 3 (contracts/peel-state-machine.md, "Cases added in fix 3"). Added in the "golden fix-3" pass.
+// Pose numbers: contract text and reports/derive-fix-3.py (a = 19.25 -> x 5.1421, z -0.1937).
+// ---------------------------------------------------------------------------
+describe("CON-PEEL fix 3: event checks", () => {
+  const locked = () => E.createPeel(cfg());
+  test("CON-PEEL #27 tick with NaN tMs, state unchanged", () => {
+    const s = locked();
+    const before = structuredClone(s);
+    expectCode(() => act(s, { type: "tick", tMs: NaN }), "PEEL_EVENT_INVALID");
+    expect(s).toStrictEqual(before);
+  });
+  test("CON-PEEL #28 unknown event type", () => {
+    expectCode(() => act(locked(), { type: "foo", tMs: 1 }), "PEEL_EVENT_INVALID");
+  });
+  test("CON-PEEL #29 orbitEnd with a NaN pose", () => {
+    const free = toFree().state;
+    expectCode(
+      () => act(free, { type: "orbitEnd", pose: { position: [NaN, 2, 0], yawDeg: 0, pitchDeg: -30 } }),
+      "PEEL_EVENT_INVALID",
+    );
+  });
+  test("CON-PEEL #30 tMs not an integer", () => {
+    expectCode(() => act(locked(), { type: "tick", tMs: 1000.5 }), "PEEL_EVENT_INVALID");
+  });
+  test("CON-PEEL #32 null event", () => {
+    expectCode(() => act(locked(), null), "PEEL_EVENT_INVALID");
+  });
+  test("CON-PEEL #33 tick without tMs", () => {
+    expectCode(() => act(locked(), { type: "tick" }), "PEEL_EVENT_INVALID");
+  });
+  test("CON-PEEL #34 orbitEnd without pose", () => {
+    expectCode(() => act(toFree().state, { type: "orbitEnd" }), "PEEL_EVENT_INVALID");
+  });
+  test("CON-PEEL #35 contextmenu with wasPlaying as a string", () => {
+    expectCode(() => act(locked(), { type: "contextmenu", tMs: 1000, wasPlaying: "yes" }), "PEEL_EVENT_INVALID");
+  });
+});
+
+describe("CON-PEEL fix 3: plain-data state", () => {
+  test("CON-PEEL #31 a cloned state steps to the same result", () => {
+    const s = act(E.createPeel(cfg()), click(1000, true)).state;
+    const tick = { type: "tick", tMs: 1175 };
+    const results = [act(s, tick), act(structuredClone(s), tick), act(JSON.parse(JSON.stringify(s)), tick)];
+    for (const r of results) {
+      expect(r.state.name).toBe("PEELING");
+      expect(r.state.startMs).toBe(1000);
+      pose(r, [5.1421, 2, -0.1937], 19.25, -30);
+      expect(r.actions).toEqual([]);
+    }
+  });
+  test("CON-PEEL #40 the initial state is plain data", () => {
+    const config = cfg();
+    const s = E.createPeel(config);
+    expect(Object.keys(s).sort()).toEqual(["config", "freePose", "name", "startMs", "startPose", "wasPlaying"]);
+    expect(s.name).toBe("LOCKED");
+    expect(s.startMs).toBeNull();
+    expect(s.startPose).toBeNull();
+    expect(s.wasPlaying).toBe(false);
+    expect(s.freePose).toBeNull();
+    expect(s.config).toEqual(config);
+    expect(s.config).not.toBe(config);
+    expect(JSON.parse(JSON.stringify(s))).toStrictEqual(s);
+  });
+});
+
+describe("CON-PEEL fix 3: config checks", () => {
+  const origin: V3 = [0, 1.5, 0];
+  const camCfg = (pivot: V3, reducedMotion: unknown = false) => ({
+    lockedPose: { position: origin, yawDeg: 0, pitchDeg: 0 }, pivot, reducedMotion,
+  });
+  test("CON-PEEL #36 createPeel(null)", () => {
+    expectCode(() => E.createPeel(null), "PEEL_CONFIG_INVALID");
+  });
+  test("CON-PEEL #37 NaN pivot is a shape error, before PIVOT_OFF_AXIS", () => {
+    expectCode(() => E.createPeel(camCfg([NaN, 0, -4])), "PEEL_CONFIG_INVALID");
+  });
+  test("CON-PEEL #38 reducedMotion as a string", () => {
+    expectCode(() => E.createPeel(camCfg([0, 1.5, -4], "false")), "PEEL_CONFIG_INVALID");
+  });
+  test("CON-PEEL #39 the machine keeps its own copy of the config", () => {
+    const c = cfg(false);
+    const s = E.createPeel(c);
+    c.reducedMotion = true;
+    const r = act(s, { type: "contextmenu", tMs: 1000, wasPlaying: true });
+    expect(r.state.name).toBe("PEELING");
+  });
+});

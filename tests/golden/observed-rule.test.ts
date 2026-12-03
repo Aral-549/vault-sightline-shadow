@@ -58,14 +58,31 @@ describe("CON-OBS groups", () => {
 });
 
 describe("CON-OBS per-camera summary", () => {
-  // Cases 11 to 14 give per-point states and distances directly. They cannot be built from geometry:
-  // the contract's distance to the mean (3.0) is larger than both hand distances (2.0), which is
-  // impossible for a mean of two points. Not guessed. See reports/golden-derivations.md.
-  test.todo("CON-OBS #11 tie: left hand first (blocked by door vs cart, both 2.0, mean 3.0) - contract numbers inconsistent, needs a ruling");
-  test.todo("CON-OBS #12 nearer hand wins, INSIDE cart (2.0) over BLOCKED door (2.5), mean 3.0 - contract numbers inconsistent, needs a ruling");
-  test.todo("CON-OBS #13 any hand SEEN wins, distance 3.0 - needs per-point injection API; mean distance not buildable from the given numbers");
-  test.todo("CON-OBS #14 OUT_OF_FRAME / OUTSIDE_SHELL hands, distance 3.0 - needs per-point injection API");
-
+  // Cases 11 to 14 (contract fixed in fix 2): per-point states are injected directly, no geometry.
+  // ASSUMED API (from reports/adversarial-1.md F2): summariseCamera(camId, points[{state, blockerId, distance}], meanDistance).
+  // Each point's `distance` is its distance from camera A (contract rel offsets), meanDistance is camera -> mean of the points.
+  // Expected numbers are the contract's; meanDistance inputs are sqrt(2), sqrt(4.5625), 3, 3 (math.dist, by hand).
+  const pt = (state: string, blockerId: string | null, distance: number) => ({ state, blockerId, distance });
+  test("CON-OBS #11 tie: left hand first", () => {
+    const e = E.summariseCamera("A", [pt("BLOCKED", "door", 2.0), pt("BLOCKED", "cart", 2.0)], Math.SQRT2);
+    expect(e).toMatchObject({ camId: "A", state: "BLOCKED", blockerId: "door" });
+    near(e.distance, 1.4142, 4);
+  });
+  test("CON-OBS #12 nearer hand wins: INSIDE cart", () => {
+    const e = E.summariseCamera("A", [pt("BLOCKED", "door", 2.5), pt("INSIDE", "cart", 2.0)], Math.sqrt(4.5625));
+    expect(e).toMatchObject({ camId: "A", state: "INSIDE", blockerId: "cart" });
+    near(e.distance, 2.136, 4);
+  });
+  test("CON-OBS #13 any hand SEEN wins", () => {
+    const e = E.summariseCamera("A", [pt("SEEN", null, 2.0), pt("BLOCKED", "door", 4.0)], 3.0);
+    expect(e).toMatchObject({ camId: "A", state: "SEEN", blockerId: null });
+    near(e.distance, 3.0, 4);
+  });
+  test("CON-OBS #14 OUT_OF_FRAME and OUTSIDE_SHELL give OUT_OF_FRAME", () => {
+    const e = E.summariseCamera("A", [pt("OUT_OF_FRAME", null, 2.0), pt("OUTSIDE_SHELL", null, 4.0)], 3.0);
+    expect(e).toMatchObject({ camId: "A", state: "OUT_OF_FRAME", blockerId: null });
+    near(e.distance, 3.0, 4);
+  });
   test("CON-OBS #15 one hand blocked, one out of frame", () => {
     const r = observe({ floorPos: [2, 0, 2], handsWorld: [[1.9, 0.5, 2.0], [2.1, 0.5, 0.4]] });
     const e = r.handsPerCamera[0];
@@ -114,5 +131,48 @@ describe("CON-OBS errors", () => {
   });
   test("CON-OBS #23 three hand points", () => {
     expectCode(() => observe({ floorPos: [2, 0, 2], handsWorld: [[1.9, 0.5, 2], [2.0, 0.5, 2], [2.1, 0.5, 2]] }), "SUBJECT_INVALID");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Cases added in fix 3 (contracts/observed-rule.md, "Cases added in fix 3"). Added in the "golden fix-3" pass.
+// ---------------------------------------------------------------------------
+describe("CON-OBS fix 3", () => {
+  test("CON-OBS #24 subject shape error comes before camera placement", () => {
+    const outside = { id: "A", position: [2, 3, 0], yawDeg: 180, pitchDeg: 0, rollDeg: 0, vFovDeg: 90, imageW: 1000, imageH: 1000 };
+    expectCode(() => observe({ floorPos: [2, 0, 2], handsWorld: [] }, [outside as any]), "SUBJECT_INVALID");
+  });
+  test("CON-OBS #25 pinPositions with a NaN floorPos", () => {
+    expectCode(
+      () => E.pinPositions([{ observed: true, floorPos: [NaN, 0, 0] }, { observed: false, floorPos: [1, 0, 1] }]),
+      "SUBJECT_INVALID",
+    );
+  });
+  test("CON-OBS #26 pinPositions with observed as a string", () => {
+    expectCode(() => E.pinPositions([{ observed: "false", floorPos: [1, 0, 1] }]), "SUBJECT_INVALID");
+  });
+  test("CON-OBS #27 pinPositions(null)", () => {
+    expectCode(() => E.pinPositions(null), "SUBJECT_INVALID");
+  });
+  test("CON-OBS #28 no cameras", () => {
+    const r = observe(subjectS(), []);
+    expect(r.observed).toBe(false);
+    expect(r.groupsSeen).toBe(0);
+    for (const g of [r.head, r.torso, r.hands]) expect(g).toEqual({ seen: false, cameras: [] });
+    expect(r.handsSeen).toEqual([false, false]);
+    expect(r.handsPerCamera).toEqual([]);
+    expect(r.subjectPerCamera).toEqual([]);
+  });
+  test("CON-OBS #29 one hand inside cab, the other seen", () => {
+    const r = observe({ floorPos: [2, 0, 2], handsWorld: [[1.9, 0.6, 1.0], [2.1, 1.0, 2.0]] });
+    expect(r.hands).toEqual({ seen: true, cameras: ["A"] });
+    expect(r.handsSeen).toEqual([false, true]);
+  });
+  test("CON-OBS #30 per-hand flags: left seen, right blocked", () => {
+    const r = observe({ floorPos: [2, 0, 2], handsWorld: [[1.9, 1.0, 2.0], [2.1, 0.5, 2.0]] });
+    expect(r.handsSeen).toEqual([true, false]);
+    expect(r.hands).toEqual({ seen: true, cameras: ["A"] });
+    expect(r.groupsSeen).toBe(3);
+    expect(r.observed).toBe(true);
   });
 });

@@ -156,3 +156,131 @@ describe("CON-COV errors", () => {
     expect(b).toEqual(a);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Cases added in fix 3 (contracts/coverage-grid.md, "Cases added in fix 3"). Added in the "golden fix-3" pass.
+// "Room small" = roomS() with RECT_1 (16 points per height). Numbers from the contract and reports/derive-fix-3.py.
+// ---------------------------------------------------------------------------
+describe("CON-COV fix 3: bad holes", () => {
+  test("CON-COV #23 hole with NaN", () => {
+    expectCode(() => cover(roomS(), [], RECT_1, [[0, 0, NaN, 0.5]]), "HOLE_INVALID");
+  });
+  test("CON-COV #24 hole with min above max", () => {
+    expectCode(() => cover(roomS(), [], RECT_1, [[0.5, 0.5, 0, 0]]), "HOLE_INVALID");
+  });
+  test("CON-COV #25 hole with 3 numbers", () => {
+    expectCode(() => cover(roomS(), [], RECT_1, [[0, 0, 0.5]]), "HOLE_INVALID");
+  });
+  test("CON-COV #26 holes is a string", () => {
+    expectCode(() => cover(roomS(), [], RECT_1, "x" as any), "HOLE_INVALID");
+  });
+});
+
+describe("CON-COV fix 3: heights", () => {
+  const shellY = (minY: number, maxY: number) => ({ shell: { min: [0, minY, 0] as V3, max: [1, maxY, 1] as V3 }, proxies: [] as unknown[] });
+  test("CON-COV #27 hand plane above the shell top", () => {
+    const c = cam("A", [0.5, 0.9, 0.5], 0, -90, 120, 1000, 1000);
+    expectCode(() => cover(shellY(0, 1.0), [c], RECT_1), "HEIGHT_OUTSIDE_SHELL");
+  });
+  test("CON-COV #28 floor plane below the shell floor", () => {
+    expectCode(() => cover(shellY(0.1, 2.5), [], RECT_1), "HEIGHT_OUTSIDE_SHELL");
+  });
+  test("CON-COV #29 hand plane exactly on the shell top is fine", () => {
+    const r = cover(shellY(0, 1.05), [], RECT_1);
+    expectHeight(r.floor, 16, 0, 0.0, 100.0, 1.0);
+    expectHeight(r.hand, 16, 0, 0.0, 100.0, 1.0);
+  });
+});
+
+describe("CON-COV fix 3: summarise input check", () => {
+  test("CON-COV #30 seen above total", () => {
+    expectCode(() => E.summarise(5, 3), "SUMMARY_INVALID");
+  });
+  test("CON-COV #31 seen not an integer", () => {
+    expectCode(() => E.summarise(1.5, 3), "SUMMARY_INVALID");
+  });
+  test("CON-COV #32 seen negative", () => {
+    expectCode(() => E.summarise(-1, 3), "SUMMARY_INVALID");
+  });
+  test("CON-COV #33 seen NaN", () => {
+    expectCode(() => E.summarise(NaN, 3), "SUMMARY_INVALID");
+  });
+  test("CON-COV #34 seen equals total", () => {
+    const r = E.summarise(3, 3);
+    expect(r.visiblePct).toBe(100);
+    expect(Object.is(r.mutualBlindPct, 0)).toBe(true);
+    expect(Object.is(r.mutualBlindAreaM2, 0)).toBe(true);
+  });
+  test("CON-COV #35 seen 0 of 3, area rounds half up to 0.19", () => {
+    const r = E.summarise(0, 3);
+    expect(r.visiblePct).toBe(0);
+    expect(r.mutualBlindPct).toBe(100);
+    expect(r.mutualBlindAreaM2).toBeCloseTo(0.19, 9);
+  });
+});
+
+describe("CON-COV fix 3: floor outline", () => {
+  const sceneJson = (outer: number[][], shellMax: V3 = [1, 2.5, 1]) => ({
+    shell: { min: [0, 0, 0], max: shellMax }, furniture: [], occluders: [], cameras: [],
+    walkableFloor: { outer, holesRectXZ: [] },
+    pointsTransform: { scale: 1.0, scaleRef: { factorApplied: 1.0, basis: "GUESS" } },
+  });
+  const viaLoader = (json: any, cams: unknown[] = []) => () => {
+    const sc = E.loadScene(json);
+    return cover(sc, cams, sc.floorRect, sc.holes);
+  };
+  test("CON-COV #36 bowtie outline", () => {
+    expectCode(viaLoader(sceneJson([[0, 0], [1, 1], [1, 0], [0, 1]])), "FLOOR_NOT_RECT");
+  });
+  test("CON-COV #37 other winding gives the same result as no cameras", () => {
+    const r: any = viaLoader(sceneJson([[0, 0], [0, 1], [2, 1], [2, 0]], [2, 2.5, 1]))();
+    expectHeight(r.floor, 32, 0, 0.0, 100.0, 2.0);
+    expectHeight(r.hand, 32, 0, 0.0, 100.0, 2.0);
+  });
+});
+
+describe("CON-COV fix 3: zero-width hole and camera outside", () => {
+  test("CON-COV #38 hole of zero width on one centre", () => {
+    const r = cover(roomS(), [], RECT_1, [[0.125, 0.125, 0.125, 0.125]]);
+    for (const h of [r.floor, r.hand]) {
+      expect(h.excludedHole).toBe(1);
+      expectHeight(h, 15, 0, 0.0, 100.0, 0.94);
+    }
+  });
+  test("CON-COV #39 camera outside: error twice, camera never moved", () => {
+    const outside = cam("A", [0.5, 3, 0.5], 0, -90, 120, 1000, 1000);
+    for (let i = 0; i < 2; i++) {
+      expectCode(() => cover(roomA(SCREEN), [outside], RECT_A), "CAMERA_OUTSIDE_SHELL");
+      expect(outside.position).toEqual([0.5, 3, 0.5]);
+    }
+  });
+});
+
+describe("CON-COV fix 3: error order", () => {
+  const outsideCam = () => cam("A", [0.5, 3, 0.5], 0, -90, 120, 1000, 1000);
+  test("CON-COV #40 triangle floor beats camera outside", () => {
+    const json = {
+      shell: { min: [0, 0, 0], max: [2, 2.5, 1] }, furniture: [], occluders: [],
+      cameras: [{ id: "A", position: [0.5, 3, 0.5], yawDeg: 0, pitchDeg: -90, rollDeg: 0, fovDeg: 120, resolution: [1000, 1000] }],
+      walkableFloor: { outer: [[0, 0], [2, 0], [0, 1]], holesRectXZ: [] },
+      pointsTransform: { scale: 1.0, scaleRef: { factorApplied: 1.0, basis: "GUESS" } },
+    };
+    expectCode(() => {
+      const sc = E.loadScene(json);
+      return cover(sc, sc.cameras, sc.floorRect, sc.holes);
+    }, "FLOOR_NOT_RECT");
+  });
+  test("CON-COV #41 bad hole beats camera outside", () => {
+    expectCode(() => cover(roomS(), [outsideCam()], RECT_1, [[0, 0, NaN, 0.5]]), "HOLE_INVALID");
+  });
+  test("CON-COV #42 camera outside beats floor rect outside", () => {
+    expectCode(() => cover(roomS(), [outsideCam()], { minX: 0, maxX: 2, minZ: 0, maxZ: 2 }), "CAMERA_OUTSIDE_SHELL");
+  });
+  const flat = { shell: { min: [0, 0, 0] as V3, max: [1, 1.0, 1] as V3 }, proxies: [] as unknown[] };
+  test("CON-COV #43 floor rect outside beats height outside", () => {
+    expectCode(() => cover(flat, [], { minX: 0, maxX: 2, minZ: 0, maxZ: 2 }), "FLOOR_RECT_OUTSIDE_SHELL");
+  });
+  test("CON-COV #44 height outside beats GRID_EMPTY", () => {
+    expectCode(() => cover(flat, [], { minX: 0, maxX: 0.1, minZ: 0, maxZ: 1 }), "HEIGHT_OUTSIDE_SHELL");
+  });
+});

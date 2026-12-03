@@ -233,3 +233,112 @@ describe("CON-GAP errors", () => {
     expectCode(() => E.detectEvents(at(0, 200, 100), {}), "SAMPLES_INVALID");
   });
 });
+
+// ---------------------------------------------------------------------------
+// Cases added in fix 3 (contracts/gap-detector.md, "Cases added in fix 3"). Added in the "golden fix-3" pass.
+// ---------------------------------------------------------------------------
+describe("CON-GAP fix 3: pin uses only the hands that were seen", () => {
+  const withHands = (tMs: number, hands: V3[], each: boolean[], o: Opt = {}) => ({
+    ...sample(tMs, { hands: each.some(Boolean), ...o }),
+    handsWorld: hands,
+    handsSeenEach: each,
+  });
+  const unseenHands: V3[] = [[1.9, 0.5, 2], [2.1, 0.5, 2]];
+  const build = (t200Hands: V3[], t200Each: boolean[]) => [
+    withHands(0, [[1.9, 1, 2], [2.1, 0.5, 2]], [true, false], { handsMean: [2, 0.75, 2] }),
+    withHands(100, [[1.9, 1, 2], [2.1, 0.5, 2]], [true, false], { handsMean: [2, 0.75, 2] }),
+    withHands(200, t200Hands, t200Each, { handsMean: [2, 0.75, 2] }),
+    ...[300, 400, 500, 600].map((t) => withHands(t, unseenHands, [false, false], { handsMean: [2, 0.5, 2] })),
+    withHands(700, [[1.9, 1, 2], [2.1, 1, 2]], [true, true]),
+  ];
+  test("CON-GAP #38 pin is the seen left hand only, not the mean", () => {
+    const r = detect(build([[1.9, 1, 2], [2.1, 0.5, 2]], [true, false]));
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({
+      type: "BLIND_SPOT_GAP", startMs: 300, endMs: 700, durationMs: 400, occluderId: "cab",
+      lastObservedMs: 200, lastObservedCam: "A", openEnded: false,
+    });
+    expect(Array.from(r[0].worldPin)).toEqual([1.9, 1, 2]);
+  });
+  test("CON-GAP #39 both hands seen: pin is the mean of both", () => {
+    const r = detect(build([[1.9, 1, 2], [2.1, 1, 2]], [true, true]));
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ startMs: 300, endMs: 700, durationMs: 400, lastObservedMs: 200 });
+    r[0].worldPin.forEach((v: number, i: number) => expect(Math.abs(v - [2, 1, 2][i])).toBeLessThan(1e-9));
+  });
+  test("CON-GAP #40 handsSeen true but handsSeenEach all false", () => {
+    const bad = { ...withHands(0, [[1.9, 1, 2], [2.1, 1, 2]], [false, false]), handsSeen: true };
+    expectCode(() => detect([bad, sample(100)]), "SAMPLES_INVALID");
+  });
+  test("CON-GAP #41 handsWorld has 2 points, handsSeenEach has 1", () => {
+    const bad = { ...sample(0), handsWorld: [[1.9, 1, 2], [2.1, 1, 2]], handsSeenEach: [true] };
+    expectCode(() => detect([bad, sample(100)]), "SAMPLES_INVALID");
+  });
+});
+
+describe("CON-GAP fix 3: validation", () => {
+  const unseenWith = (entry: any) => [0, 100, 200, 300].map((t) => sample(t, { hands: false, hpc: [entry] }));
+  test("CON-GAP #42 BLOCKED with blockerId null", () => {
+    expectCode(() => detect(unseenWith({ camId: "A", distance: 2.5, state: "BLOCKED", blockerId: null })), "SAMPLES_INVALID");
+  });
+  test("CON-GAP #43 state in the wrong case", () => {
+    expectCode(() => detect(unseenWith({ camId: "A", distance: 2.5, state: "blocked", blockerId: "cab" })), "SAMPLES_INVALID");
+  });
+  test("CON-GAP #44 INSIDE with an empty blockerId", () => {
+    expectCode(() => detect(unseenWith({ camId: "A", distance: 2.5, state: "INSIDE", blockerId: "" })), "SAMPLES_INVALID");
+  });
+  test("CON-GAP #45 handsPerCamera contains null", () => {
+    expectCode(() => detect([sample(0, { hands: false, hpc: [null as any] }), sample(100, { hands: false })]), "SAMPLES_INVALID");
+  });
+  test("CON-GAP #46 distance NaN", () => {
+    expectCode(() => detect(unseenWith({ camId: "A", distance: NaN, state: "BLOCKED", blockerId: "cab" })), "SAMPLES_INVALID");
+  });
+  test("CON-GAP #47 options null behaves as {}", () => {
+    const r = E.detectEvents(series("TTFFFFTT", "hands"), null);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ startMs: 200, endMs: 600, durationMs: 400, openEnded: false });
+  });
+  test("CON-GAP #48 options is a string", () => {
+    expectCode(() => E.detectEvents(series("TTFFFFTT", "hands"), "x" as any), "SAMPLES_INVALID");
+  });
+});
+
+describe("CON-GAP fix 3: distance ties are equal within EPS", () => {
+  const four = (a: Entry, b: Entry) =>
+    detect([0, 100, 200, 300].map((t) => sample(t, { hands: false, hpc: [a, b] })));
+  test("CON-GAP #49 distances 2.0000000000000004 and 2.0: smaller camId wins", () => {
+    expect(four(BLK("door", 2.0000000000000004, "A"), BLK("cart", 2.0, "B"))[0].occluderId).toBe("door");
+  });
+  test("CON-GAP #50 distances differ by 1e-7: nearer camera wins", () => {
+    expect(four(BLK("door", 2.0000001, "A"), BLK("cart", 2.0, "B"))[0].occluderId).toBe("cart");
+  });
+});
+
+describe("CON-GAP fix 3: fractional period", () => {
+  // Times copied from the contract: round(k*1000/30).
+  const T12 = [0, 33, 67, 100, 133, 167, 200, 233, 267, 300, 333, 367];
+  const unseenAll = (ts: number[]) => ts.map((t) => sample(t, { hands: false, observed: false }));
+  const DT = 1000 / 30;
+  test("CON-GAP #51 12 samples at 30 Hz make 400 ms", () => {
+    const r = E.detectEvents(unseenAll(T12), { dtMs: DT });
+    expect(r.map((e: any) => e.type)).toEqual(["BLIND_SPOT_GAP", "SUBJECT_UNOBSERVED"]);
+    for (const e of r) {
+      expect(e.startMs).toBe(0);
+      expect(Math.abs(e.durationMs - 400)).toBeLessThan(0.001);
+      expect(Math.abs(e.endMs - 400)).toBeLessThan(0.001);
+      expect(e.openEnded).toBe(true);
+    }
+  });
+  test("CON-GAP #52 11 samples at 30 Hz are 366.67 ms: no event", () => {
+    expect(E.detectEvents(unseenAll(T12.slice(0, 11)), { dtMs: DT })).toEqual([]);
+  });
+  test("CON-GAP #53 no dtMs: default 33 then a step of 34", () => {
+    expectCode(() => E.detectEvents(unseenAll(T12), {}), "SAMPLES_INVALID");
+  });
+  test("CON-GAP #54 dtMs 0, NaN, -5", () => {
+    for (const dtMs of [0, NaN, -5]) expectCode(() => E.detectEvents(series("TTFF", "hands"), { dtMs }), "SAMPLES_INVALID");
+  });
+  test("CON-GAP #55 step 101 with dtMs 100", () => {
+    expectCode(() => E.detectEvents([sample(0), sample(100), sample(201)], { dtMs: 100 }), "SAMPLES_INVALID");
+  });
+});
