@@ -8,10 +8,11 @@ Tolerance `EPS = 1e-9` from CON-CAM.
 ## Interface
 `createPeel(config) -> state` and `step(state, event) -> {state, pose, actions}`. Both pure.
 - `config`: `{lockedPose:{position, yawDeg, pitchDeg}, pivot:[x,y,z], reducedMotion:boolean}`. Constants: `peelAngleDeg = 22`, `peelMs = 350`, `returnMs = 300`. Ease: cubic ease-out `e(u) = 1 - (1-u)^3`, u in 0..1.
-- `state`: `{name, startMs, startPose, wasPlaying, freePose}`. `name` is `LOCKED`, `PEELING`, `FREE` or `RETURNING`. Initial: LOCKED.
+- `state`: `{name, startMs, startPose, wasPlaying, freePose, config}`. `name` is `LOCKED`, `PEELING`, `FREE` or `RETURNING`. Initial: LOCKED. The state is plain data (fix 3 F14): own enumerable fields only, no hidden or non-enumerable fields, no functions, no class instances, no `undefined` (an unset field is `null`; initial `startMs`, `startPose`, `freePose` are null and `wasPlaying` is false). `config` is a deep copy of the config given to `createPeel`. `step(JSON.parse(JSON.stringify(state)), e)` and `step(structuredClone(state), e)` give the same result as `step(state, e)`. `createPeel` and `step` never keep a reference to the caller's objects: changing the config afterwards changes nothing.
 - Events (all in integer ms of one clock): `{type:"contextmenu", tMs, wasPlaying}`, `{type:"escape", tMs}`, `{type:"returnButton", tMs}`, `{type:"tick", tMs}`, `{type:"orbitEnd", pose}` (the app reports the free pose after the user orbits).
 - `pose`: `{position:[x,y,z], yawDeg, pitchDeg}` at the event's `tMs` (for `orbitEnd`, the stored free pose).
 - `actions`: ordered list from `PREVENT_DEFAULT`, `PAUSE_VIDEO`, `RESUME_VIDEO`, `ORBIT_ON`, `ORBIT_OFF`.
+- Input checks (fix 3 F13). `createPeel` first checks the config shape: `config` an object; `lockedPose.position` 3 finite numbers; `yawDeg`, `pitchDeg` finite, pitch in [-90, 90]; `pivot` 3 finite numbers; `reducedMotion` a boolean (the string "false" is not). Else `PEEL_CONFIG_INVALID`. `step` checks the event before it touches the state: `event` an object; `type` one of the five names; `tMs` a finite integer for `contextmenu`, `escape`, `returnButton` and `tick`; `wasPlaying` a boolean on `contextmenu`; `pose` on `orbitEnd` with `position` 3 finite numbers and finite `yawDeg`, `pitchDeg`. Else `PEEL_EVENT_INVALID`. The check runs in every state, also when the event would be ignored. The state passed in is not changed.
 - `createPeel` raises `PIVOT_OFF_AXIS` when the angle between the camera forward vector and the direction to `pivot` is more than 1 degree (exactly 1 is ok, EPS), when `pivot` equals the camera position, or when `pivot` is behind the camera (dot <= 0).
 
 ## Time rule
@@ -81,6 +82,34 @@ Pivot cases (`createPeel`). Camera position (0,1.5,0), yaw 0, pitch 0:
 | 24 | pivot = camera position | `PIVOT_OFF_AXIS` |
 | 25 | pivot (0,1.5,4), behind the camera | `PIVOT_OFF_AXIS` |
 | 26 | pivot (0,1.5,-4), on the axis | ok |
+
+## Cases added in fix 3 (see `reports/contract-fix-3.md`)
+Same camera, pivot and `lockedPose` as the cases above; `reducedMotion` false unless said. Pose numbers from `reports/derive-fix-3.py`.
+Event checks (F13). `locked` is a fresh `createPeel(config)` state; `free` is the state after case 3.
+| # | Input | Expected |
+|---|---|---|
+| 27 | `step(locked, {type:"tick", tMs:NaN})` | `PEEL_EVENT_INVALID`. `locked` is unchanged (deep equal to before). |
+| 28 | `step(locked, {type:"foo", tMs:1})` | `PEEL_EVENT_INVALID` (not `undefined`) |
+| 29 | `step(free, {type:"orbitEnd", pose:{position:[NaN,2,0], yawDeg:0, pitchDeg:-30}})` | `PEEL_EVENT_INVALID` (the later return pose is never NaN) |
+| 30 | `step(locked, {type:"tick", tMs:1000.5})` | `PEEL_EVENT_INVALID` (ms are integers) |
+| 32 | `step(locked, null)` | `PEEL_EVENT_INVALID` (not a `TypeError`) |
+| 33 | `step(locked, {type:"tick"})` (no `tMs`) | `PEEL_EVENT_INVALID` |
+| 34 | `step(free, {type:"orbitEnd"})` (no pose) | `PEEL_EVENT_INVALID` |
+| 35 | `step(locked, {type:"contextmenu", tMs:1000, wasPlaying:"yes"})` | `PEEL_EVENT_INVALID` |
+
+Plain-data state (F14):
+| # | Input | Expected |
+|---|---|---|
+| 31 | State `s` after case 1 (PEELING, startMs 1000, wasPlaying true). Run `step(s, {type:"tick", tMs:1175})`, `step(structuredClone(s), same)` and `step(JSON.parse(JSON.stringify(s)), same)`. | All three give state PEELING, startMs 1000, pose position (5.1421, 2, -0.1937), yawDeg 19.25, pitchDeg -30, actions []. (a = 19.25: rel x = 3.4641 sin 19.25 = 1.1421, rel z = 3.4641 cos 19.25 = 3.2704.) |
+| 40 | `Object.keys(createPeel(config))` and its values. | Keys exactly `name`, `startMs`, `startPose`, `wasPlaying`, `freePose`, `config`. Values: "LOCKED", null, null, false, null, a deep copy equal to `config`. `JSON.parse(JSON.stringify(state))` deep-equals the state. |
+
+Config checks (F13):
+| # | Input | Expected |
+|---|---|---|
+| 36 | `createPeel(null)` | `PEEL_CONFIG_INVALID` (not `PIVOT_OFF_AXIS`) |
+| 37 | Pivot (NaN,0,-4), camera (0,1.5,0) yaw 0 pitch 0. | `PEEL_CONFIG_INVALID` (shape before `PIVOT_OFF_AXIS`) |
+| 38 | `reducedMotion: "false"` | `PEEL_CONFIG_INVALID` |
+| 39 | `cfg` with `reducedMotion` false. `s = createPeel(cfg)`. Then `cfg.reducedMotion = true`. `step(s, {type:"contextmenu", tMs:1000, wasPlaying:true})`. | state PEELING (not FREE): the machine kept its own copy. |
 
 ## Edge cases
 - Large tick gap (a tab sleeps): clamped by the time rule; no in-between states are visible.

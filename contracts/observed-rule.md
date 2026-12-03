@@ -15,20 +15,20 @@ It does not decide visibility of a point (CON-VIS) or events over time (CON-GAP)
 - `groupSeen(group)` = at least one point of the group is `SEEN` by at least one camera.
 - `groupsSeen` = count of groups (head, torso, hands) with `groupSeen` true. Range 0..3.
 - `observed` = `groupsSeen >= 2`.
-- Output: `{observed, groupsSeen, head, torso, hands, handsPerCamera, subjectPerCamera}`. Each group is `{seen, cameras}`; `cameras` = sorted (code-point order) camera ids that see any point of the group.
-- Rendering consequence: observed -> draw the mannequin; draw only the parts of groups that are seen (an unseen group is not drawn). Not observed -> no mannequin, draw the pin.
+- Output: `{observed, groupsSeen, head, torso, hands, handsSeen, handsPerCamera, subjectPerCamera}`. `handsSeen` is one boolean per entry of `handsWorld`, in the same order (left, right): true when that hand is `SEEN` by at least one camera (fix 3 F3). `hands.seen` is true when any entry of `handsSeen` is true. Each group is `{seen, cameras}`; `cameras` = sorted (code-point order) camera ids that see any point of the group.
+- Rendering consequence: observed -> draw the mannequin; draw only the parts that are seen: an unseen group is not drawn, and an unseen hand is not drawn (use `handsSeen`, fix 3 F3). Not observed -> no mannequin, draw the pin.
 
 ## Rule: per-camera summary
 For one camera and a set of points (the hands, or all four subject points), the summary entry is `{camId, state, distance, blockerId}`:
 - `state` = `SEEN` if any point is `SEEN` by that camera.
-- Else `BLOCKED` or `INSIDE` if any point is `BLOCKED` or `INSIDE`. The point used is the one nearer to the camera (Euclidean). Tie: the first in the point order above (left hand before right hand). `state` and `blockerId` are those of that point.
+- Else `BLOCKED` or `INSIDE` if any point is `BLOCKED` or `INSIDE`. The point used is the one nearer to the camera (Euclidean). Tie (equal within EPS): the first in the point order above (left hand before right hand). `state` and `blockerId` are those of that point.
 - Else `OUT_OF_FRAME` (this includes `OUTSIDE_SHELL`). `blockerId` is null.
 - `distance` = Euclidean distance from the camera to the mean of the points of the set (hands: mean of the hands; subject: mean of head, torso and hands).
 - `handsPerCamera` uses the hands. `subjectPerCamera` uses head, torso and hands. One entry per camera, in camera-id order.
 
 ## Pin position (honesty)
 A pin is drawn where the person was last observed, never at the unseen true position.
-`pinPos` for a frame that is not observed = `floorPos` of the most recent earlier frame of the same series with `observed` true. If there is none: `pinPos = null`, and the UI says "position unknown". The series is one presence span (CON-RUN). The pin is never placed at the `floorPos` of an unobserved frame.
+`pinPos` for a frame that is not observed = `floorPos` of the most recent earlier frame of the same series with `observed` true. If there is none: `pinPos = null`, and the UI says "position unknown". The series is one presence span (CON-RUN). `pinPositions(series)` checks its input first (fix 3 F8): `series` must be a list, every item needs `observed` as a boolean (a string "false" is invalid) and `floorPos` as 3 finite numbers; else `SUBJECT_INVALID`. The pin is never placed at the `floorPos` of an unobserved frame.
 
 ## Test room
 Same room, proxy and camera A as CON-VIS (A only, unless said). Subject S: floorPos (2,0,2), so head (2,1.60,2), torso (2,1.20,2). `handsWorld` [(1.9,0.5,2),(2.1,0.5,2)].
@@ -71,6 +71,22 @@ Error cases:
 | 21 | no `floorPos` | `SUBJECT_INVALID` |
 | 22 | hand point with NaN | `SUBJECT_INVALID` |
 | 23 | 3 hand points | `SUBJECT_INVALID` |
+
+## Cases added in fix 3 (see `reports/contract-fix-3.md`)
+Error order (F6): shape errors (including `SUBJECT_INVALID`) come before placement errors (`CAMERA_OUTSIDE_SHELL`, `CAMERA_INSIDE_OCCLUDER`), as in the README. `observe` checks the subject first.
+| # | Input | Expected |
+|---|---|---|
+| 24 | Camera at (2,3,0) (outside the test room) and frame `{floorPos:[2,0,2], handsWorld:[]}`. | `SUBJECT_INVALID` (not `CAMERA_OUTSIDE_SHELL`) |
+| 25 | `pinPositions([{observed:true, floorPos:[NaN,0,0]}, {observed:false, floorPos:[1,0,1]}])` | `SUBJECT_INVALID` |
+| 26 | `pinPositions([{observed:"false", floorPos:[1,0,1]}])` | `SUBJECT_INVALID` (a string is not a boolean) |
+| 27 | `pinPositions(null)` | `SUBJECT_INVALID` |
+
+Cases the text stated but no test checked (now numbered), and per-hand flags (F3). Test room, camera A, subject S of the table above unless said.
+| # | Input | Expected |
+|---|---|---|
+| 28 | No cameras. | `observed` false, `groupsSeen` 0, `head`, `torso`, `hands` all `{seen:false, cameras:[]}`, `handsSeen` [false,false], `handsPerCamera` [] and `subjectPerCamera` []. |
+| 29 | Camera A. Left hand (1.9,0.6,1.0), strictly inside `cab`. Right hand (2.1,1.0,2.0), SEEN (passes above `cab`, y about 1.5 at z 1.0). | hands `{seen:true, cameras:["A"]}`. The inside hand is unseen and the other decides (CON-VIS case 8 for the inside point). `handsSeen` [false,true]. |
+| 30 | Camera A. Hands (1.9,1.0,2.0) and (2.1,0.5,2.0). Left: ray at y 1.55..1.45 over z 0.9..1.1, above 1.2: SEEN. Right: reaches y = 1.2 at z = 1.0667: BLOCKED by `cab`. | `handsSeen` [true,false]. `hands.seen` true, `hands.cameras` ["A"]. Head and torso as case 9: `groupsSeen` 3, `observed` true. |
 
 ## Edge cases
 - Subject outside the shell: all its points are `OUTSIDE_SHELL`, so groupsSeen 0. Not an error. In CON-RUN such frames are left out by the caller (they are not a gap); see CON-RUN.

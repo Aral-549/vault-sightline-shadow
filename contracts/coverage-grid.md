@@ -7,9 +7,9 @@ Tolerance `EPS = 1e-9` from CON-CAM.
 
 ## Inputs
 - `shell`, `proxies`, `cameras`: as CON-VIS (proxies placed for the instant asked; `cameras` may be empty).
-- `floorRect`: `{minX, maxX, minZ, maxZ}`, minX < maxX, minZ < maxZ, inside the shell. It comes from `walkableFloor.outer` in `room-shell.json`: four corners of an axis-aligned rectangle. Any other polygon: error `FLOOR_NOT_RECT`. A rectangle not inside the shell: `FLOOR_RECT_OUTSIDE_SHELL`.
-- `holes`: list of `[xmin, zmin, xmax, zmax]`, may be empty (the `holesRectXZ` of `walkableFloor`).
-- Heights: `y = 0.05` (floor) and `y = 1.05` (hand height). Fixed constants.
+- `floorRect`: `{minX, maxX, minZ, maxZ}`, minX < maxX, minZ < maxZ, inside the shell. It comes from `walkableFloor.outer` in `room-shell.json`: four corners of an axis-aligned rectangle. Any other polygon: error `FLOOR_NOT_RECT`. Exactly 4 points, taken in boundary order (either winding), and every one of the 4 edges, the closing edge included, is parallel to an axis and longer than EPS (fix 3 F11). A self-crossing order such as `[[0,0],[1,1],[1,0],[0,1]]` has diagonal edges: `FLOOR_NOT_RECT`. A rectangle not inside the shell: `FLOOR_RECT_OUTSIDE_SHELL`.
+- `holes`: list of `[xmin, zmin, xmax, zmax]`, may be empty (the `holesRectXZ` of `walkableFloor`). `holes` not a list, or an entry that is not 4 finite numbers with `xmin <= xmax` and `zmin <= zmax`: error `HOLE_INVALID` (fix 3 F4). `xmin = xmax` is allowed (a hole of zero width; edges count as inside).
+- Heights: `y = 0.05` (floor) and `y = 1.05` (hand height). Fixed constants. Both must lie inside the shell y range (EPS, edges count as inside). Else error `HEIGHT_OUTSIDE_SHELL`, whatever the cameras (fix 3 F9). The engine never reports such a room as "100 % blind".
 - Cell size: 0.25 m.
 
 ## Rule
@@ -82,6 +82,59 @@ Errors:
 | 22 | Moving a camera by 0 and calling again | identical output (determinism). |
 
 Case 21 tests the pure summary step `summarise(seen, total)` directly (no geometry), so the rounding rule is tested alone.
+
+`summarise(seen, total)` input check (fix 3 F10): `total` must be an integer >= 0 and `seen` an integer in 0..total. Else error `SUMMARY_INVALID`. `total` = 0 stays `GRID_EMPTY`, checked first. The check never turns a bad input into a percentage.
+
+Error order for this contract (README order): shape errors (`SHELL_INVALID`, `CAMERA_INVALID`, `ROLL_UNSUPPORTED`, `CAMERA_DUPLICATE_ID`, `PROXY_INVALID`, `FLOOR_NOT_RECT`, `HOLE_INVALID`), then placement errors (`CAMERA_OUTSIDE_SHELL`, `CAMERA_INSIDE_OCCLUDER`, `FLOOR_RECT_OUTSIDE_SHELL`, `HEIGHT_OUTSIDE_SHELL`), then result errors (`GRID_EMPTY`).
+
+## Cases added in fix 3 (see `reports/contract-fix-3.md`)
+Numbers by hand (grid centres 0.125, 0.375, 0.625, 0.875 on a 1 x 1 floor) and `reports/derive-fix-3.py`. Room "small": shell (0,0,0)-(1,2.5,1), `floorRect` 0..1 by 0..1, 16 points per height, no cameras, unless said.
+
+Bad holes (F4):
+| # | Input | Expected |
+|---|---|---|
+| 23 | Room small, `holes` [[0,0,NaN,0.5]] | `HOLE_INVALID` (not `excludedHole` 0 with total 16) |
+| 24 | Room small, `holes` [[0.5,0.5,0,0]] (min above max) | `HOLE_INVALID` |
+| 25 | Room small, `holes` [[0,0,0.5]] (3 numbers) | `HOLE_INVALID` |
+| 26 | Room small, `holes` = "x" (not a list) | `HOLE_INVALID` (not a bare TypeError) |
+
+Heights (F9):
+| # | Input | Expected |
+|---|---|---|
+| 27 | Shell (0,0,0)-(1,1.0,1), `floorRect` 0..1 by 0..1, one camera at (0.5,0.9,0.5), pitch -90, yaw 0, vFov 120, 1000 x 1000. | `HEIGHT_OUTSIDE_SHELL` (hand plane 1.05 > 1.0). Not "mutualBlindPct 100". |
+| 28 | Shell (0,0.1,0)-(1,2.5,1), no cameras. | `HEIGHT_OUTSIDE_SHELL` (floor plane 0.05 < 0.1) |
+| 29 | Shell (0,0,0)-(1,1.05,1), no cameras. | No error (1.05 is on the shell top, EPS). Both heights: total 16, seen 0, mutualBlindPct 100.0, area 1.00. |
+
+`summarise` input check (F10):
+| # | Input | Expected |
+|---|---|---|
+| 30 | `summarise(5,3)` | `SUMMARY_INVALID` (not 166.7 %) |
+| 31 | `summarise(1.5,3)` | `SUMMARY_INVALID` |
+| 32 | `summarise(-1,3)` | `SUMMARY_INVALID` |
+| 33 | `summarise(NaN,3)` | `SUMMARY_INVALID` |
+| 34 | `summarise(3,3)` | visiblePct 100.0, mutualBlindPct 0.0, area 0.00 (the upper edge is valid) |
+| 35 | `summarise(0,3)` | visiblePct 0.0, mutualBlindPct 100.0, area 0.19 (3 x 0.0625 = 0.1875 rounds half up) |
+
+Floor outline (F11):
+| # | Input | Expected |
+|---|---|---|
+| 36 | `walkableFloor.outer` = [[0,0],[1,1],[1,0],[0,1]] (a bowtie on the 4 corners of a square) | `FLOOR_NOT_RECT` |
+| 37 | Test room (2 x 1), `outer` = [[0,0],[0,1],[2,1],[2,0]] (the other winding) | No error. Same result as case 1 (no cameras): 32 points per height. |
+
+Zero-width hole and untested statements:
+| # | Input | Expected |
+|---|---|---|
+| 38 | Room small, `holes` [[0.125,0.125,0.125,0.125]] | `excludedHole` 1 at both heights (the centre (0.125,0.125) is on the hole, edges count), total 15, seen 0, mutualBlindPct 100.0, area 0.94 (0.9375 rounds half up). |
+| 39 | Test room, camera at (0.5,3,0.5). Call twice. | `CAMERA_OUTSIDE_SHELL` on both calls. The camera object still has position (0.5,3,0.5) after each call (never clamped, never moved). No result is returned. |
+
+Error order (README order, F6):
+| # | Input | Expected |
+|---|---|---|
+| 40 | Test room, `outer` a triangle, camera at (0.5,3,0.5). | `FLOOR_NOT_RECT` (shape before placement) |
+| 41 | Room small, `holes` [[0,0,NaN,0.5]], camera at (0.5,3,0.5). | `HOLE_INVALID` (shape before placement) |
+| 42 | Room small, `floorRect` 0..2 by 0..2, camera at (0.5,3,0.5). | `CAMERA_OUTSIDE_SHELL` (listed before `FLOOR_RECT_OUTSIDE_SHELL`) |
+| 43 | Shell (0,0,0)-(1,1.0,1), `floorRect` 0..2 by 0..2, no cameras. | `FLOOR_RECT_OUTSIDE_SHELL` (listed before `HEIGHT_OUTSIDE_SHELL`) |
+| 44 | Shell (0,0,0)-(1,1.0,1), `floorRect` 0..0.1 by 0..1 (no x centre), no cameras. | `HEIGHT_OUTSIDE_SHELL` (placement before `GRID_EMPTY`) |
 
 ## Edge cases
 - A camera that sees nothing is not an error: 0 %.

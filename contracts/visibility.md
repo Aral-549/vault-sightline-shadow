@@ -7,8 +7,8 @@ Tolerance: `EPS = 1e-9` from CON-CAM, everywhere below.
 
 ## Inputs
 All names are CONTRACT names. Loaders (CON-RUN) rename the data files.
-- `shell`: one box `{min:[x,y,z], max:[x,y,z]}`, min < max on every axis. Inside faces. The shell is a closed box: `doorOpening` in the data file is ignored (no hole in the wall).
-- `proxies`: list of solid boxes, may be empty. Ids unique. Two forms:
+- `shell`: one box `{min:[x,y,z], max:[x,y,z]}`, min < max on every axis, all finite. Else `SHELL_INVALID` (fix 3, F12). Inside faces. The shell is a closed box: `doorOpening` in the data file is ignored (no hole in the wall).
+- `proxies`: list of solid boxes, may be empty. Ids unique, and also unique against the ids of the occluders (a furniture id equal to an occluder id: `PROXY_INVALID`, fix 3 F15). A proxy that has both `min`/`max` and `localMin`/`pivot` is `PROXY_INVALID` (fix 3 F21). Two forms:
   - fixed: `{id, min, max}` (furniture in `room-shell.json`). min < max on every axis.
   - oriented (movable): `{id, pivot:[x,y,z], rotYDeg, localMin, localMax}`. localMin < localMax on every axis. A local point `(lx,ly,lz)` maps to world `pivot + (lx*cos(r) + lz*sin(r), ly, -lx*sin(r) + lz*cos(r))`. Positive `rotYDeg` turns local +x towards world -z. Rays are tested in the local frame.
 - `camera`: as CON-CAM, plus `maxRange` (default 20 m, Euclidean distance from the camera, inclusive).
@@ -18,18 +18,18 @@ All names are CONTRACT names. Loaders (CON-RUN) rename the data files.
 The box shape and the motion come from two files. They are joined by `id`:
 - `localMin`, `localMax` come from the shell occluder with that id.
 - `pivot`, `interpolation`, `keyframes` come from the scenario occluder with that id. The shell keyframes (placeholders) are ignored when a scenario occluder with that id exists.
-- Shell occluder with no scenario occluder: held at `rotYDeg = 0`, pivot from the shell.
+- Shell occluder with no scenario occluder: held at `rotYDeg = 0`, pivot from the shell. Its `pivot` must be 3 finite numbers, else `OCCLUDER_INVALID` (fix 3 F15). The pose always has `pos`.
 - Scenario occluder with no shell occluder of that id: error `OCCLUDER_INVALID`.
 - `interpolation` must be `"linear"`. Anything else: `OCCLUDER_INVALID`. Missing means linear.
 - `keyframes`: at least 1, `t` strictly increasing, all finite. Else `OCCLUDER_INVALID`.
-- Pose at engine time `tMs`: `t = tMs / 1000` (seconds, float). `rotYDeg` and `pos` are interpolated linearly between the two keyframes around t, and held before the first and after the last. The oriented proxy uses `pos` as `pivot`. Comparison tolerance for `rotYDeg`: 1e-9.
+- `tMs` must be a finite integer, else `OCCLUDER_INVALID` (fix 3 F17). Engine time is whole milliseconds. `t = tMs / 1000` (seconds, float). `rotYDeg` and `pos` are interpolated linearly between the two keyframes around t, and held before the first and after the last. The oriented proxy uses `pos` as `pivot`. Comparison tolerance for `rotYDeg`: 1e-9.
 
 ## Rule
 `pointState(camera, point)` returns `{state, blockerId}`. Tests run in this order; the first that applies decides.
 1. `OUTSIDE_SHELL`: the point is not inside or on the shell (closed box, EPS).
 2. `INSIDE`: the point is strictly inside a proxy (more than EPS inside on every axis). `blockerId` = that proxy (if several, the smallest id by code-point order). A point on a proxy surface is not inside. This test runs before the frame test, so a point inside furniture reports INSIDE even when it is also out of frame.
 3. `OUT_OF_FRAME`: not in frame by CON-CAM, or farther than `maxRange`.
-4. `BLOCKED`: the segment camera -> point enters the strict interior of a proxy before reaching the point. `blockerId` = the proxy entered first (smallest t; tie: smallest id). Touching the point itself (t = 1), grazing an edge or corner, or lying in a face plane does not block.
+4. `BLOCKED`: the segment camera -> point enters the strict interior of a proxy before reaching the point. "Strict interior" is the same for rays and for the INSIDE test: the box shrunk by EPS on every side (more than EPS inside on every axis). A segment that stays within EPS of a face never blocks (fix 3 F5). `blockerId` = the proxy entered first (smallest t; tie within EPS: smallest id). Touching the point itself (t = 1), grazing an edge or corner, or lying in a face plane does not block.
 5. `SEEN`.
 `seenBy(point, cameras)` = camera ids with `SEEN`, sorted by code-point order of the id string (so "cam10" comes before "cam2").
 Attribution rule used later (CON-OBS, CON-GAP): `BLOCKED` and `INSIDE` both count as blocked, with their `blockerId`. `OUTSIDE_SHELL` counts like `OUT_OF_FRAME`.
@@ -37,7 +37,7 @@ The shell never blocks, because camera and point are both inside a convex box.
 
 ## Error order
 When several errors apply, report the first in this order:
-1. shape errors: `CAMERA_INVALID`, `ROLL_UNSUPPORTED`, `CAMERA_DUPLICATE_ID`, `PROXY_INVALID`, `OCCLUDER_INVALID`, `POINT_INVALID`.
+1. shape errors: `SHELL_INVALID`, `CAMERA_INVALID`, `ROLL_UNSUPPORTED`, `CAMERA_DUPLICATE_ID`, `PROXY_INVALID`, `OCCLUDER_INVALID`, `POINT_INVALID`.
 2. placement errors: `CAMERA_OUTSIDE_SHELL`, `CAMERA_INSIDE_OCCLUDER` (camera strictly inside a proxy; a camera on a face is allowed, as for points).
 3. per-point states above.
 
@@ -116,6 +116,41 @@ Join and error cases:
 | 45 | Camera (2,3,0) with rollDeg 5 | `ROLL_UNSUPPORTED` (shape error first) |
 | 46 | Camera (2,3,0) and point (NaN,1,1) | `POINT_INVALID` (shape error first) |
 | 47 | No cameras | `seenBy` = [] |
+
+## Cases added in fix 3 (see `reports/contract-fix-3.md`)
+Same test room, proxy `cab`, `cab2` and camera A as above unless a row says otherwise. Numbers derived by hand and re-checked with `reports/derive-fix-3.py` (not the engine).
+
+Strict interior, rays (F5):
+| # | Input | Expected |
+|---|---|---|
+| 48 | Camera at (2.5 - 5e-10, 2, 0), yaw 180, pitch 0, vFov 90, 1000 x 1000. Point (2.5 - 4e-10, 0.5, 2). Proxies `cab`, `cab2`. | SEEN, blockerId null. The segment has x in 2.5 - 5e-10 .. 2.5 - 4e-10: at most 5e-10 inside `cab`, which is not more than EPS. It only touches the face. |
+| 49 | Same, but camera x = 2.5 - 5e-9 and point x = 2.5 - 4e-9. | BLOCKED, blocker `cab`. The segment is 4e-9 to 5e-9 inside the x range (more than EPS) and reaches y = 1.2 at t = 0.5333 (z = 1.0667, inside 0.9..1.1). |
+
+Occluder and proxy shape (F15, F17, F21):
+| # | Input | Expected |
+|---|---|---|
+| 50 | Shell occluder `leaf` with no `pivot`, no scenario occluder. | `OCCLUDER_INVALID` |
+| 51 | Fixed proxy `wardrobe_door` and shell occluder `wardrobe_door`. | `PROXY_INVALID` (id clash across the two lists) |
+| 52 | `occluderPose(leaf, tMs = NaN)`. Also `Infinity`. | `OCCLUDER_INVALID` |
+| 53 | Proxy with `min`, `max` and also `localMin`, `pivot`. | `PROXY_INVALID` |
+| 54 | `occluderPose(leaf, tMs = 1000.5)` | `OCCLUDER_INVALID` (not an integer) |
+
+Untested statements, now numbered (default range, order, ties, interpolation):
+| # | Input | Expected |
+|---|---|---|
+| 55 | Room: shell (0,0,0)-(30,3,3), no proxies. Camera L: position (0.5,1.5,1.5), yaw -90, pitch 0, vFov 60, 1280 x 720, no `maxRange` given. Point (20.5,1.5,1.5). | SEEN. d = 20.0, the default `maxRange` 20 is inclusive. |
+| 56 | Same room and camera. Point (20.6,1.5,1.5). | OUT_OF_FRAME. d = 20.1 > 20. |
+| 57 | Test room. Cameras listed as "cam2", then "cam10", both with the lens, yaw and pitch of camera A at (2,2,0). Point (2,1,2). | `seenBy` = ["cam10","cam2"] (code-point order, not list order). |
+| 58 | Test room. Two proxies listed `b` (the box of `cab`) then `a`: min (1.8,0,0.8), max (2.2,1.0,1.2). Camera A. Point (2,0.6,1.0), strictly inside both. | INSIDE, blockerId "a" (smallest id, not list order). |
+| 59 | Scenario occluder `leaf` keyframes `{t:0, pos:[2,0,1.5], rotYDeg:0}`, `{t:4, pos:[3,0,1.5], rotYDeg:100}`. `tMs` 1000, then 5000. | 1000: pos (2.25,0,1.5), rotYDeg 25. 5000: pos (3,0,1.5), rotYDeg 100 (held). `pos` is interpolated like `rotYDeg`. |
+
+Error order and shell (README order):
+| # | Input | Expected |
+|---|---|---|
+| 60 | A proxy with min = max on x (PROXY_INVALID) and a scenario occluder `ghost` (OCCLUDER_INVALID). | `PROXY_INVALID` (listed first in shape errors) |
+| 61 | Shell min (0,0,0), max (0,2.5,3) (zero width). | `SHELL_INVALID` |
+| 62 | Shell max has a NaN. | `SHELL_INVALID` |
+| 63 | Shell with min.x = 0, max.x = 0 and a camera at (2,3,0) (outside). | `SHELL_INVALID` (shape error before `CAMERA_OUTSIDE_SHELL`) |
 
 ## Edge cases
 - Point exactly on a shell face or corner: inside, so it can be seen.

@@ -84,3 +84,31 @@ New file: `run-scenario.md` (CON-RUN). Rewritten files: all eight others, in par
 - Cases 11 and 12 gave a distance to the hands' mean of 3.0, but both hands were 2.0 (or 2.0 and 2.5) from the camera. A mean cannot be farther than both points. Now: case 11 distance 1.4142, case 12 distance 2.1360, from stated offsets from camera A.
 - Cases 13 and 14 had no per-point inputs. Now each gives hand offsets and states; the mean distance is 3.0 in both. Tests inject per-point `{pos, state, blockerId}` directly, no geometry.
 - Case numbers and cases 15 to 23 are unchanged. Re-derived with a small script (math.dist), not the engine.
+
+## Fix 3: response to `reports/adversarial-1.md` (see `reports/contract-fix-3.md`)
+No existing case was edited or renumbered. Rule text was changed only where an old sentence would contradict a ruling; each change is marked "fix 3" in the file. New cases are in a "Cases added in fix 3" section of each contract. Numbers were derived by hand and with `reports/derive-fix-3.py`, never from the engine. All "Reviewed by a human" boxes stay unticked.
+
+| ID | Ruling | Where | New cases |
+|---|---|---|---|
+| F1 | A step is valid when `|step - 1000/hz| < 1` ms. Spans and events use the unrounded period; `durationMs = n x dtMs`. `dtMs` may be fractional. | CON-RUN rules 2 and 3, CON-GAP inputs and rule, README decision 8 | CON-RUN 13a to 13f, CON-GAP 51 to 55 |
+| F2 | Already fixed in fix 2 (reviewer read too early). No change. | CON-OBS 11 to 14 | none |
+| F3 | Honesty: frames carry `head.seen`, `torso.seen`, `handsSeen [left,right]`. A gap pin uses only the hands seen at the last seen sample (mean of seen hands). | CON-OBS output, CON-RUN output and sample, CON-GAP table | CON-RUN 14, CON-GAP 38 to 41, CON-OBS 30 |
+| F4 | New code `HOLE_INVALID` (NaN, min above max, not 4 numbers, not a list). | CON-COV inputs | CON-COV 23 to 26, 38, 41 |
+| F5 | "Strict interior" is more than EPS inside, for rays and inside tests alike (box shrunk by EPS). | CON-VIS rule 4 | CON-VIS 48, 49 |
+| F6 | Errors follow the README order: shape before placement, also for subjects. | CON-OBS, CON-RUN rule 2, CON-COV | CON-OBS 24, CON-RUN 15, 22, CON-COV 40 to 44, CON-VIS 63 |
+| F7 | A state that is not one of the four names, or BLOCKED/INSIDE without `blockerId`: `SAMPLES_INVALID`. | CON-GAP inputs | CON-GAP 42 to 44 |
+| F8 | Null entries, NaN `distance`, bad `options`: `SAMPLES_INVALID`. Bad pin input: `SUBJECT_INVALID`. | CON-GAP inputs, CON-OBS pin section | CON-GAP 45 to 48, CON-OBS 25 to 27 |
+| F9 | New code `HEIGHT_OUTSIDE_SHELL` (heights 0.05 and 1.05 must be inside the shell). | CON-COV inputs | CON-COV 27 to 29, 43, 44 |
+| F10 | New code `SUMMARY_INVALID` (`seen` an integer in 0..total). | CON-COV | CON-COV 30 to 35 |
+| F11 | A bowtie outline is `FLOOR_NOT_RECT` (all 4 edges axis-parallel). | CON-COV inputs | CON-COV 36, 37 |
+| F12 | New code `SHELL_INVALID`. Loaders throw coded errors on null or wrong types and return deep copies. | CON-VIS inputs, CON-RUN Loaders | CON-VIS 61 to 63, CON-RUN L4 to L10 |
+| F13 | New codes `PEEL_EVENT_INVALID` and `PEEL_CONFIG_INVALID`. `tMs` must be a finite integer. | CON-PEEL | CON-PEEL 27 to 30, 32 to 38 |
+| F14 | Peel state is plain data and survives `structuredClone` and JSON. Unset fields are null. The config is copied. | CON-PEEL interface | CON-PEEL 31, 39, 40 |
+| F15 | Shell occluder without pivot: `OCCLUDER_INVALID`. Id clash between furniture and occluders: `PROXY_INVALID`. | CON-VIS inputs, join rule | CON-VIS 50, 51 |
+| F16 | Duplicate or missing subject id: `SUBJECT_INVALID`. Frames outside the shell are listed in `outsideRoom` per subject. No floor tolerance beyond EPS. | CON-RUN rules and output | CON-RUN 16 to 21 |
+| F17 | `tMs` of a pose must be a finite integer, else `OCCLUDER_INVALID`. | CON-VIS join rule | CON-VIS 52, 54 |
+| F18 | Distance ties are "equal within EPS", then `camId`. Also for the blocker-first tie in CON-VIS and the per-camera tie in CON-OBS. | CON-GAP rule | CON-GAP 49, 50 |
+| F19 | Note only. The scenario README's door cause is a claim. The engine's `wardrobe` blocker stands. | CON-RUN out of scope | none |
+| F20 | `engine/smoke.ts` moves to `scripts/`. Rule recorded in the README. The engine worker does the move. | README shared rules | none |
+| F21 | A proxy with both `min`/`max` and `localMin`/`pivot`: `PROXY_INVALID`. | CON-VIS inputs | CON-VIS 53 |
+| Untested statements | The statements named in the review's "Cases the contracts state but no golden test checks". | see `reports/contract-fix-3.md` | CON-VIS 55 to 60, CON-OBS 28, 29, CON-COV 39 to 44 |
