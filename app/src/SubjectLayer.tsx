@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
@@ -123,7 +123,7 @@ function Dummy({ subject, track, index, eng, demo }: { subject: Subject; track: 
     const app = useApp.getState();
     const s = st.current;
     // Honesty: the body exists only while the engine says the subject is observed. Otherwise nothing is animated.
-    const es = demo ? ({ kind: 'seen', handsSeen: true } as const) : eng.subjectState(subject.id, app.time);
+    const es = demo ? ({ kind: 'seen', handsSeen: [true, true] } as const) : eng.subjectState(subject.id, app.time);
     const f = es.kind === 'seen' ? sample(track, app.time) : null;
     if (!f || es.kind !== 'seen') { g.visible = false; s.init = false; return; }
     const handsSeen = es.handsSeen;
@@ -192,9 +192,9 @@ function Dummy({ subject, track, index, eng, demo }: { subject: Subject; track: 
     // arms: natural swing from the clip; IK toward the tracked hand only while a hand target is active
     const chains = [{ arm: bones.lArm, fore: bones.lFore, hand: bones.lHand }, { arm: bones.rArm, fore: bones.rFore, hand: bones.rHand }];
     // Hands no camera saw are not drawn (CON-OBS: head and torso seen, hands unseen = mannequin without hands) and no IK is driven.
-    chains.forEach((c) => c.hand.scale.setScalar(handsSeen ? 1 : 0.001));
+    chains.forEach((c, k) => c.hand.scale.setScalar(handsSeen[k] ? 1 : 0.001));
     chains.forEach((c, k) => {
-      const h = handsSeen ? f.hands[k] : null;
+      const h = handsSeen[k] ? f.hands[k] : null;   // arm stays at rest (clip) with no reach while the hand is not seen
       const want = h ? Math.max(smooth(0.28, 0.45, Math.hypot(h[0] - f.pos[0], h[2] - f.pos[2])), smooth(1.0, 1.2, h[1])) > 0.5 ? 1 : 0 : 0;
       s.w[k] = toward(s.w[k], want, 1 / IK_FADE, dt);
       if (!h || s.w[k] < 0.005) return;

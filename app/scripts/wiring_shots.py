@@ -56,7 +56,9 @@ try:
             const v=new V(c.position[0],c.position[1],c.position[2]).project(cam);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight,c.position];})()''')
         x, y = pos[0], pos[1]
         print('CAM2 screen', x, y, 'world', pos[2])
-        pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x - 120, y + 20, steps=8); pg.mouse.move(x - 240, y + 40, steps=8); pg.mouse.up()
+        # drag target: a point inside the room (x 1.2, z 2.0 at mount height), projected to the screen
+        tx, ty = pg.evaluate('''(()=>{const cam=window.__cam;const V=cam.position.constructor;const v=new V(1.2,2.6,2.0).project(cam);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight];})()''')
+        pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move((x + tx) / 2, (y + ty) / 2, steps=8); pg.mouse.move(tx, ty, steps=8); pg.mouse.up()
         pg.wait_for_timeout(1200)
         print('CAM2 after drag', pg.evaluate('JSON.stringify(window.__app.getState().cams[1].position)'))
         after = pg.inner_text('.cov')

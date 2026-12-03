@@ -54,9 +54,9 @@ function Chips({ model }: { model: EngineModel }) {
   return (
     <div className="chips" aria-label="Subjects">
       {subjects.map((s) => {
-        const st = demo ? ({ kind: 'seen', handsSeen: true } as const) : model.subjectState(s.id, tq);
-        const text = st.kind === 'seen' ? (st.handsSeen ? 'observed' : 'observed, hands not observed') : st.kind === 'unseen' ? (st.pin ? 'NOT OBSERVED, pin at last observed position' : 'NOT OBSERVED, position unknown') : 'not in the room';
-        const bad = st.kind === 'unseen' || (st.kind === 'seen' && !st.handsSeen);
+        const st = demo ? ({ kind: 'seen', handsSeen: [true, true] } as const) : model.subjectState(s.id, tq);
+        const text = st.kind === 'seen' ? (st.handsSeen[0] && st.handsSeen[1] ? 'observed' : 'observed, hands not seen') : st.kind === 'unseen' ? (st.pin ? 'NOT OBSERVED, pin at last observed position' : 'NOT OBSERVED, position unknown') : 'not in the room';
+        const bad = st.kind === 'unseen' || (st.kind === 'seen' && !(st.handsSeen[0] && st.handsSeen[1]));
         return <div key={s.id} className={bad ? 'chip bad' : 'chip'}><span aria-hidden>{st.kind === 'unseen' ? '▲' : bad ? '◆' : '●'}</span> {s.label ?? s.id}: {text}</div>;
       })}
     </div>

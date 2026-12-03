@@ -1,4 +1,4 @@
-// The one place the app talks to engine/. Everything here only converts data and calls engine functions.
+﻿// The one place the app talks to engine/. Everything here only converts data and calls engine functions.
 // No visibility rule is written here. An engine error is kept as an error: it is never shown as "not visible" or "0 %".
 import {
   EngineError, checkPlacement, computeCoverage, insideAnyProxy, loadScenario, loadScene, observePrepared, occluderProxy,
@@ -26,11 +26,11 @@ export interface Surface {
 export interface Shadow { data: Uint8Array; nu: number; nv: number; unseen: number; total: number }
 
 export interface FrameInfo {
-  tMs: number; observed: boolean; handsSeen: boolean; floorPos: Vec3; pin: Vec3 | null;
+  tMs: number; observed: boolean; handsSeen: [boolean, boolean]; floorPos: Vec3; pin: Vec3 | null;
 }
 
 export type SubjectState =
-  | { kind: 'seen'; handsSeen: boolean }
+  | { kind: 'seen'; handsSeen: [boolean, boolean] }
   | { kind: 'unseen'; pin: Vec3 | null }
   | { kind: 'absent' };
 
@@ -79,7 +79,7 @@ export class EngineModel {
           const sf = raw.get(f.tMs);
           if (!sf) continue;
           const o = observePrepared(sf, this.cams, this.scene.shell, this.proxiesAt(f.tMs));
-          out.push({ tMs: f.tMs, observed: f.observed, handsSeen: o.hands.seen, floorPos: sf.floorPos, pin: f.pin ? f.pin.pos : null });
+          out.push({ tMs: f.tMs, observed: f.observed, handsSeen: [o.hands.seen, o.hands.seen], floorPos: sf.floorPos, pin: f.pin ? f.pin.pos : null });
         }
       }
       this.frames.set(s.id, out);
@@ -120,7 +120,9 @@ export class EngineModel {
     const next = lo + 1 < fr.length && fr[lo + 1].tMs - cur.tMs === this.dtMs ? fr[lo + 1] : null;
     if (!cur.observed) return { kind: 'unseen', pin: cur.pin };
     if (next && !next.observed) return { kind: 'unseen', pin: cur.floorPos };
-    return { kind: 'seen', handsSeen: cur.handsSeen && (next ? next.handsSeen : true) };
+    // shortcut: the engine gives one hands flag for both hands today. Switch to the per-hand flags (left, right) when it adds them.
+    const h = (k: 0 | 1) => cur.handsSeen[k] && (next ? next.handsSeen[k] : true);
+    return { kind: 'seen', handsSeen: [h(0), h(1)] };
   }
 
   /** Coverage at the door pose of tMs (CON-COV, 0.25 m grid). Throws EngineError. */
@@ -173,9 +175,9 @@ export class EngineModel {
         unseen++;
         const edge = at(i - 1, j) === 1 || at(i + 1, j) === 1 || at(i, j - 1) === 1 || at(i, j + 1) === 1;
         const o = (j * nu + i) * 4;
-        if (edge) { data[o] = 200; data[o + 1] = 30; data[o + 2] = 30; data[o + 3] = 240; }
-        else if ((i + j) % 5 === 0) { data[o] = 200; data[o + 1] = 30; data[o + 2] = 30; data[o + 3] = 110; }   // hatch: not colour alone
-        else { data[o] = 30; data[o + 1] = 36; data[o + 2] = 43; data[o + 3] = 175; }
+        if (edge) { data[o] = 200; data[o + 1] = 30; data[o + 2] = 30; data[o + 3] = 225; }
+        else if ((i + j) % 5 === 0) { data[o] = 200; data[o + 1] = 30; data[o + 2] = 30; data[o + 3] = 70; }   // hatch: not colour alone
+        else { data[o] = 30; data[o + 1] = 36; data[o + 2] = 43; data[o + 3] = 140; }
       }
     }
     return { data, nu, nv, unseen, total };

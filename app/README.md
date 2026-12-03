@@ -53,3 +53,7 @@ Motion: Catmull-Rom smoothing of the 10 Hz points, idle/walk/run crossfade 0.25 
 Honesty switch: a body is drawn only when `VisibilityProvider` says `seen`. The stub says `unknown` (faint floor ring, no body). Demo only: open `?assume=seen` to see the dummy (UI shows a DEMO line), `?assume=unseen` for the red diamond pin. UI note: "Pose is illustrative, from tracked points."
 
 Not done: slow-down before a sharp turn (position comes from the scenario, not from the body), One Euro filter (Catmull-Rom only), foot IK is simple (CCD, no knee pole), WALK_SPEED 1.3 is tuned by eye. `python scripts/dummy_shots.py` makes `screenshots/dummy-walk.png` and `dummy-reach.png`.
+
+## Engine wiring
+
+The app imports `../engine` through the `@engine` alias (`src/engineBridge.ts` is the only bridge). Shadows, the subject-or-pin switch, hands, Mode 2 events and the Mode 5 planner all come from the engine. See `reports/app-wiring.md`. `?assume=seen` is now only a labelled DEMO switch. `?render=boxes` hides the scan points. `python scripts/wiring_shots.py` makes the `w-*.png` screenshots.
