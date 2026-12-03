@@ -23,7 +23,8 @@ const rig = {
 
 function cctvPose(): Pose {
   const s = useApp.getState();
-  const c = s.cams[s.camIdx];
+  // M5: after a failed planner edit the locked CCTV view keeps the last camera pose the engine accepted.
+  const c = (s.validCams.length ? s.validCams : s.cams)[s.camIdx];
   const q = new THREE.Quaternion().setFromEuler(
     new THREE.Euler(THREE.MathUtils.degToRad(c.pitchDeg), THREE.MathUtils.degToRad(c.yawDeg), THREE.MathUtils.degToRad(c.rollDeg), 'YXZ'));
   return { pos: new THREE.Vector3(...c.position), quat: q, fov: c.fovDeg };

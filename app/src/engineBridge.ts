@@ -1,4 +1,4 @@
-﻿// The one place the app talks to engine/. Everything here only converts data and calls engine functions.
+// The one place the app talks to engine/. Everything here only converts data and calls engine functions.
 // No visibility rule is written here. An engine error is kept as an error: it is never shown as "not visible" or "0 %".
 import {
   EngineError, checkPlacement, computeCoverage, insideAnyProxy, loadScenario, loadScene, occluderProxy,
@@ -13,6 +13,21 @@ type Json = Record<string, any>;
 export interface EngineErr { code: string; message: string }
 export const toErr = (e: unknown): EngineErr =>
   e instanceof EngineError ? { code: e.code, message: e.message } : { code: 'APP_ERROR', message: String(e) };
+
+/** One plain sentence part for an engine error, without the code. Camera ids become camera labels. */
+export function plainReason(e: EngineErr, cams: { id: string; label: string }[]): string {
+  const detail = e.message.replace(new RegExp(`^${e.code}:?\\s*`), '').trim();
+  const cam = cams.find((c) => detail === c.id || detail.startsWith(`${c.id} `) || detail.startsWith(`${c.id}:`))?.label ?? (detail || 'A camera');
+  switch (e.code) {
+    case 'CAMERA_OUTSIDE_SHELL': return `${cam} is outside the room`;
+    case 'CAMERA_INSIDE_OCCLUDER': return `${cam} is inside a box`;
+    case 'CAMERA_INVALID': return `${cam}: the camera values are not valid`;
+    case 'SCALE_MISMATCH': return 'the scene and the scenario use different scale references';
+    case 'SCALE_MISSING': return 'a scale reference is missing in the scene or the scenario';
+    case 'SCALE_INVALID': return 'a scale reference is not valid';
+    default: return `the engine rejected the data${detail ? `: ${detail}` : ''}`;
+  }
+}
 
 export const CELL = 0.05; // m, shadow texture cell (the engine coverage grid is 0.25 m and is separate)
 

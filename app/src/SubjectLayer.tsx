@@ -6,7 +6,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { Html } from '@react-three/drei';
 import { useApp } from './store';
 import { demoAssumption } from './visibility';
-import type { EngineModel } from './engineBridge';
+import type { EngineModel, FrameInfo } from './engineBridge';
 
 type V3 = [number, number, number];
 interface Frame { t: number; floorPos: V3; headingDeg?: number; headYawDeg?: number; headPitchDeg?: number; handsWorld?: (V3 | null)[] | null }
@@ -32,16 +32,22 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const toward = (cur: number, tgt: number, rate: number, dt: number) => cur + Math.max(-rate * dt, Math.min(rate * dt, tgt - cur));
 
 // ---- smoothing of the 10 Hz scenario points: Catmull-Rom (uniform), angles unwrapped first -------------------------
-interface Track { t: number[]; pos: V3[]; hd: number[]; hy: number[]; hp: number[]; hands: (V3 | null)[][] }
+interface Track { t: number[]; pos: V3[]; hd: number[]; hy: number[]; hp: number[]; hands: (V3 | null)[][]; ok: boolean[]; okHead: boolean[]; okHand: boolean[][] }
 
 function unwrap(a: number[]) { for (let i = 1; i < a.length; i++) a[i] = a[i - 1] + wrap(a[i] - a[i - 1]); return a; }
-function buildTrack(frames: Frame[]): Track {
+function buildTrack(frames: Frame[], info: FrameInfo[] = []): Track {
+  const by = new Map(info.map((f) => [f.tMs, f]));
+  const at = (f: Frame) => by.get(Math.round(f.t * 1000));
   const hd = unwrap(frames.map((f) => (f.headingDeg ?? 0) * D2R));
   const hy = unwrap(frames.map((f, i) => (f.headYawDeg ?? f.headingDeg ?? 0) * D2R + 0 * i));
   return {
     t: frames.map((f) => f.t), pos: frames.map((f) => f.floorPos), hd, hy,
     hp: frames.map((f) => (f.headPitchDeg ?? 0) * D2R),
     hands: frames.map((f) => [f.handsWorld?.[0] ?? null, f.handsWorld?.[1] ?? null]),
+    // M3b: only samples the engine says were observed may shape a drawn interval. Missing info counts as not observed.
+    ok: frames.map((f) => !!at(f)?.observed),
+    okHead: frames.map((f) => !!at(f)?.head),
+    okHand: frames.map((f) => [!!at(f)?.handsSeen[0], !!at(f)?.handsSeen[1]]),
   };
 }
 const cr = (p0: number, p1: number, p2: number, p3: number, u: number) =>
@@ -52,19 +58,24 @@ function sample(tr: Track, t: number) {
   if (!n || t < tr.t[0] || t > tr.t[n - 1]) return null;
   let i = 1;
   while (i < n - 1 && tr.t[i] < t) i++;
-  const i1 = Math.max(0, i - 1), i2 = Math.min(n - 1, i), i0 = Math.max(0, i1 - 1), i3 = Math.min(n - 1, i2 + 1);
+  const i1 = Math.max(0, i - 1), i2 = Math.min(n - 1, i);
+  // Catmull-Rom control points: an end point that was not observed is replaced by the nearer inner point (the end sample is repeated).
+  const ends = (ok: boolean[]) => [ok[Math.max(0, i1 - 1)] ? Math.max(0, i1 - 1) : i1, ok[Math.min(n - 1, i2 + 1)] ? Math.min(n - 1, i2 + 1) : i2];
+  const [i0, i3] = ends(tr.ok);
+  const [h0, h3] = ends(tr.okHead);
   const u = tr.t[i2] === tr.t[i1] ? 0 : Math.min(1, Math.max(0, (t - tr.t[i1]) / (tr.t[i2] - tr.t[i1])));
-  const s = (a: number[]) => cr(a[i0], a[i1], a[i2], a[i3], u);
+  const s = (a: number[], j0 = i0, j3 = i3) => cr(a[j0], a[i1], a[i2], a[j3], u);
   const pos = [0, 1, 2].map((k) => cr(tr.pos[i0][k], tr.pos[i1][k], tr.pos[i2][k], tr.pos[i3][k], u)) as V3;
   const hands = [0, 1].map((h) => {
-    const q = [i0, i1, i2, i3].map((j) => tr.hands[j][h]);
+    const [a0, a3] = ends(tr.okHand.map((x) => x[h]));
+    const q = [a0, i1, i2, a3].map((j) => tr.hands[j][h]);
     if (q[1] && q[2]) {
       if (q[0] && q[3]) return [0, 1, 2].map((k) => cr(q[0]![k], q[1]![k], q[2]![k], q[3]![k], u)) as V3;
       return [0, 1, 2].map((k) => q[1]![k] + (q[2]![k] - q[1]![k]) * u) as V3;
     }
     return null;
   });
-  return { pos, heading: s(tr.hd), headYaw: s(tr.hy), headPitch: s(tr.hp), hands };
+  return { pos, heading: s(tr.hd), headYaw: s(tr.hy, h0, h3), headPitch: s(tr.hp, h0, h3), hands };
 }
 
 /** CCD on a two-bone chain (listed child first), world space. Moves `effector` toward `target`. */
@@ -146,9 +157,10 @@ function Dummy({ subject, track, index, eng, demo }: { subject: Subject; track: 
     (window as unknown as { __dummy: unknown }).__dummy = { pos: f.pos, drop: st.current.drop, ankleRest: st.current.ankleRest };
     dt = Math.min(dt, 0.1);
     // ground speed from the smoothed track
-    const a0 = sample(track, app.time - 0.3), a1 = sample(track, app.time + 0.3);
+    const seenAt = (dt2: number) => demo || eng.subjectState(subject.id, app.time + dt2).kind === 'seen';
+    const a0 = seenAt(-0.3) ? sample(track, app.time - 0.3) : null, a1 = seenAt(0.3) ? sample(track, app.time + 0.3) : null;
     const p0 = a0?.pos ?? f.pos, p1 = a1?.pos ?? f.pos;
-    const speed = Math.hypot(p1[0] - p0[0], p1[2] - p0[2]) / 0.6;
+    const speed = Math.hypot(p1[0] - p0[0], p1[2] - p0[2]) / Math.max(0.3, (a0 ? 0.3 : 0) + (a1 ? 0.3 : 0));   // an unobserved end is not used
     const jump = Math.abs(app.time - s.lastT) > 0.5; s.lastT = app.time;
     if (!s.init || jump) { s.yaw = f.heading; s.hy = f.headYaw; s.hp = f.headPitch; s.speed = speed; s.init = true; s.yawRate = 0; }
     s.speed = damp(s.speed, speed, 8, dt);
@@ -291,7 +303,7 @@ export function SubjectLayer() {
   const model = useApp((s) => s.model);
   const demo = demoAssumption() !== null;
   const subjects = (model?.scenario?.subjects ?? []) as unknown as Subject[];
-  const tracks = useMemo(() => subjects.map((s) => buildTrack(s.frames)), [subjects]);
+  const tracks = useMemo(() => subjects.map((s) => buildTrack(s.frames, model?.frames.get(s.id) ?? [])), [subjects, model]);
   if (!model || !subjects.length || (model.runError && !demo)) return null;
   return (
     <>

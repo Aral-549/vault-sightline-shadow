@@ -20,6 +20,7 @@ interface AppState {
   shell: RoomShell | null;
   scenarioRaw: unknown | null;
   cams: Camera[];                 // effective cameras: shell cameras plus planner edits
+  validCams: Camera[];            // the cameras of the last engine model that built. The CCTV view uses these (M5).
   model: EngineModel | null;      // last valid engine model
   engineError: EngineErr | null;  // the newest engine error, never turned into "not visible"
   view: ViewKind;
@@ -38,7 +39,7 @@ interface AppState {
 }
 
 export const useApp = create<AppState>((set) => ({
-  shell: null, scenarioRaw: null, cams: [], model: null, engineError: null,
+  shell: null, scenarioRaw: null, cams: [], validCams: [], model: null, engineError: null,
   view: 'cctv', camIdx: 0, peeled: false, playing: true, resumeAfterPeel: false,
   time: 0, duration: 12, lowQuality: false, showProxies: true, plannerOpen: false, dragging: false, loaded: false,
   set: (p) => set(p),

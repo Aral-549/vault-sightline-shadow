@@ -47,7 +47,7 @@ Times are the scenario clock (the timeline under the view). Numbers are from the
 
 | Time | Do | Say |
 |---|---|---|
-| 0:00 | Open the page. CAM 01 is shown, locked. | "This is a render of a room scan seen from a guessed ceiling mount. No camera footage exists or is invented." Point at the legend and the limits. |
+| 0:00 | Open the page and **press Pause first**: the page starts playing at once, so the clock is already moving. Drag the timeline back to 0 s if needed. CAM 01 is shown, locked. | "This is a render of a room scan seen from a guessed ceiling mount. No camera footage exists or is invented." Point at the legend and the limits. |
 | 0:20 | Right-click the view. | "Peel: the same camera, but now in 3D. The dark crimson-edged areas are surfaces no camera sees." Press `Esc` to return. |
 | 0:40 | Press `3` for Orbit. Click the first event in the list, **Subject A: Hands not observed**. Press Play. | "Subject A walks to the wardrobe." |
 | 0:55 | Stop at 9.5 s (or let it run). | "From **7.9 to 11.6 s** (3.7 s) the hands are not observed: hidden by the wardrobe body. Last seen by CAM 02 at 7.8 s. The mannequin loses its hands and the arms stay at rest. We do not draw a reach nobody saw. The small pin is the last observed hand position." |

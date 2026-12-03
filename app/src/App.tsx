@@ -46,7 +46,7 @@ function useEngineSync() {
     const h = setTimeout(() => {
       try {
         const m = new EngineModel(shell as unknown as Record<string, unknown>, scen as Record<string, unknown> | null, cams as unknown as Record<string, unknown>[]);
-        useApp.getState().set({ model: m, engineError: m.runError });
+        useApp.getState().set({ model: m, engineError: m.runError, validCams: cams });
       } catch (e) {
         useApp.getState().set({ engineError: toErr(e) });   // keep the old model, show the code
       }

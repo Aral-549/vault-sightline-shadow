@@ -1,13 +1,23 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { CoverageResult, GapEvent } from '@engine';
 import { useApp, type Camera } from './store';
 import { demoAssumption } from './visibility';
-import { toErr, type EngineErr, type EngineModel } from './engineBridge';
+import { plainReason, toErr, type EngineErr, type EngineModel } from './engineBridge';
 import type { actions as Actions } from './Rig';
 
 const fmt = (t: number) => `${t.toFixed(1)} s`;
 const sec = (ms: number) => (ms / 1000).toFixed(1);
 const demo = demoAssumption();
+
+/** B1: an error is never shown as "nothing found". A model counts as valid only when its scenario run worked. */
+const useValid = () => useApp((s) => (s.model && !s.model.runError ? s.model : null));
+
+function NotComputed() {
+  const err = useApp((s) => s.engineError);
+  const cams = useApp((s) => s.cams);
+  if (!err) return <p className="small errtxt" role="alert">Events not computed: the scenario was not loaded.</p>;
+  return <p className="small errtxt" role="alert">Events not computed: {plainReason(err, cams)} ({err.code}).</p>;
+}
 
 function useLabels() {
   const shell = useApp((s) => s.shell)!;
@@ -118,6 +128,7 @@ function EventList({ model }: { model: EngineModel }) {
 }
 
 function Planner({ model, err }: { model: EngineModel | null; err: EngineErr | null }) {
+  const valid = useValid();
   const cams = useApp((s) => s.cams);
   const shell = useApp((s) => s.shell)!;
   const set = useApp((s) => s.set);
@@ -138,15 +149,15 @@ function Planner({ model, err }: { model: EngineModel | null; err: EngineErr | n
     <aside className="planner" aria-label="Camera planner">
       <h3>Camera planner (Mode 5)</h3>
       <p className="dim small">Drag a white camera ball in Orbit view, or use the sliders. Coverage and shadow come from the engine.</p>
-      {err && <p className="small errtxt" role="alert">Engine error {err.code}: {err.message}. Showing the last valid result.</p>}
-      {cov.err && !err && <p className="small errtxt" role="alert">Coverage error {cov.err.code}: {cov.err.message}</p>}
+      {err && <p className="small errtxt" role="alert">{plainReason(err, cams)[0].toUpperCase() + plainReason(err, cams).slice(1)} ({err.code}).{valid ? ' Showing the last valid result.' : ' No valid result yet.'}</p>}
+      {cov.err && !err && <p className="small errtxt" role="alert">{plainReason(cov.err, cams)[0].toUpperCase() + plainReason(cov.err, cams).slice(1)} ({cov.err.code}).</p>}
       {cov.res && (
         <table className={stale ? 'cov stale' : 'cov'}>
           <thead><tr><th /><th>Seen</th><th>Blind</th><th>Blind area</th></tr></thead>
           <tbody>{row('Floor (0.05 m)', cov.res.floor)}{row('Hands (1.05 m)', cov.res.hand)}</tbody>
         </table>
       )}
-      <p className="dim small">Grid 0.25 m on the walkable floor, door pose at {fmt(tMs / 1000)}. Mounts are guesses.</p>
+      <p className="dim small">Grid 0.25 m on the walkable floor, door pose at {fmt(tMs / 1000)} (no effect on this grid today). Mounts are guesses.</p>
       {cams.map((c) => (
         <fieldset key={c.id}>
           <legend>{c.label}</legend>
@@ -164,10 +175,15 @@ export function Hud({ actions }: { actions: typeof Actions }) {
   const s = useApp();
   const { shell, view, camIdx, peeled, model, engineError } = s;
   const cams = s.cams;
-  const scale = shell!.pointsTransform.scaleUncertainty ?? '±20%';
-  const events = model?.events() ?? [];
-  const evBars = useMemo(() => events, [model]); // eslint-disable-line react-hooks/exhaustive-deps
-  const outBars = model ? outsideAll(model) : [];
+  const pt = shell!.pointsTransform;
+  const basis = pt.scaleRef?.basis;
+  const unc = pt.scaleUncertainty ?? 'uncertainty unknown';
+  const scaleNote = basis === 'GUESS' ? `Scale is a GUESS (${unc}).` : basis ? `Scale basis: ${basis} (${unc}).` : 'Scale basis unknown.';
+  const valid = useValid();
+  const scenarioExpected = !!s.scenarioRaw;
+  const events = valid?.events() ?? [];
+  const evBars = useMemo(() => events, [valid]); // eslint-disable-line react-hooks/exhaustive-deps
+  const outBars = valid ? outsideAll(valid) : [];
   return (
     <>
       <header className="bar" role="toolbar" aria-label="Views">
@@ -191,20 +207,22 @@ export function Hud({ actions }: { actions: typeof Actions }) {
         {peeled && <button className="ret" onClick={() => actions.returnToCctv()}>Return to CCTV</button>}
       </div>
 
-      {engineError && <div className="errbar" role="alert">Engine error {engineError.code}: {engineError.message}{model ? '. Showing the last valid result.' : ''}</div>}
-      {model && <Alerts model={model} />}
-      {model && <Chips model={model} />}
+      {engineError && <div className="errbar" role="alert">{plainReason(engineError, cams)[0].toUpperCase() + plainReason(engineError, cams).slice(1)} ({engineError.code}).{valid ? ' Showing the last valid result.' : ''}</div>}
+      {valid && <Alerts model={valid} />}
+      {valid && <Chips model={valid} />}
 
       <aside className="legend" aria-label="Legend and limits">
         <div className="row"><span className="sw" aria-hidden /> <b>Not observed</b> <span className="dim">no camera sees this surface</span></div>
         <div className="row"><span className="pin" aria-hidden /> <b>Pin</b> <span className="dim">a person no camera observed (never a body)</span></div>
-        <p className="dim small">Views are renders of a room scan, not camera footage. Scale is a GUESS ({scale}). The ceiling was not scanned. Camera mounts are guessed. Boxes are proxies. Shadows are computed on the boxes, not on the points.</p>
-        <p className="dim small">Pose is illustrative, from tracked points. A body is drawn only while the engine says it is observed; hands only while a camera sees them.</p>
+        <p className="dim small">Views are renders of a room scan, not camera footage. {scaleNote} The ceiling was not scanned. Camera mounts are guessed. Boxes are proxies. Shadows are computed on the boxes, not on the points.</p>
+        <p className="dim small">Pose is illustrative, from tracked points. A body is drawn only while the engine says it is observed; head, torso and each hand only while a camera sees them. Legs and arms are animation; only head, torso and hands follow what cameras saw.</p>
+        <p className="dim small">The 3D view is a demonstrative aid, not evidence. Each event keeps its camera name and time so a person can open the original frame.</p>
         {demo && <p className="small demo">DEMO: engine ignored, all subjects assumed observed.</p>}
         {!s.loaded && <p className="dim small">Loading scan…</p>}
       </aside>
 
-      {model && !s.plannerOpen && <EventList model={model} />}
+      {valid && !s.plannerOpen && <EventList model={valid} />}
+      {!valid && !s.plannerOpen && scenarioExpected && <aside className="events" aria-label="Events"><h3>Live guard events</h3><NotComputed /></aside>}
       {s.plannerOpen && <Planner model={model} err={engineError} />}
 
       <footer className="timeline">
