@@ -25,4 +25,4 @@
 - Veins on the floor tile are not wrapped; a faint cut may show at tile edges.
 
 ## PR
-PR_LINK
+https://github.com/Aral-549/vault-sightline-shadow/pull/2
