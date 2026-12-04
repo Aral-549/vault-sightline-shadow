@@ -1,3 +1,8 @@
 node_modules/
 dist/
 room-scan/work/
+*.pem
+__pycache__/
+room-scan/gpu/run.log
+room-scan/gpu/launch.ps1
+room-scan/gpu/userdata.sh
