@@ -17,6 +17,9 @@ try:
         def shot(q, view, name, peeled=False):
             pg.goto(base + q); pg.wait_for_selector('canvas', timeout=60000); pg.wait_for_timeout(5000)
             pg.evaluate(f"window.__app.getState().set({{view:'{view}', peeled:{str(peeled).lower()}}})"); pg.wait_for_timeout(3000)
+            if view == 'orbit':   # zoom out so the whole room is in frame
+                for _ in range(4): pg.evaluate("document.querySelector('canvas').dispatchEvent(new WheelEvent('wheel',{deltaY:300,bubbles:true,cancelable:true}))"); pg.wait_for_timeout(200)
+                pg.wait_for_timeout(1500)
             pg.screenshot(path=os.path.join(out, name)); print('saved', name)
         shot('?render=pbr', 'orbit', 'pbr-orbit.png')
         shot('?render=pbr', 'cctv', 'pbr-cctv.png')

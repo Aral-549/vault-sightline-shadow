@@ -42,7 +42,7 @@ interface AppState {
 export const useApp = create<AppState>((set) => ({
   shell: null, scenarioRaw: null, cams: [], validCams: [], model: null, engineError: null,
   view: 'cctv', camIdx: 0, peeled: false, playing: false, resumeAfterPeel: false,
-  time: 0, duration: 12, lowQuality: false, showProxies: true, plannerOpen: false, showCones: true, dragging: false, loaded: false,
+  time: 0, duration: 12, lowQuality: false, showProxies: /* pbr: edges off by default */ ['points', 'boxes'].includes(new URLSearchParams(location.search).get('render') ?? ''), plannerOpen: false, showCones: true, dragging: false, loaded: false,
   set: (p) => set(p),
 }));
 

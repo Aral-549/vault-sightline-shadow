@@ -112,24 +112,24 @@ function PbrShell() {
 export function CoveStrips() {
   const { shell } = useApp((s) => s.shell)!;
   const [w, h, d] = shell.size;
-  const mat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#ffb066', toneMapped: false }), []);
+  const mat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#ffb066', toneMapped: false, side: THREE.FrontSide }), []);
   const base = useMemo(() => new THREE.Color('#ffb066'), []);
   useEffect(() => () => mat.dispose(), [mat]);
   useFrame(({ clock }) => {
     mat.color.copy(base).multiplyScalar(reducedMotion() ? 0.9 : 0.8 + 0.1 * Math.sin(clock.elapsedTime * 1.2));
   });
-  const y = h - 0.07, e = 0.03;
-  const strips: { p: [number, number, number]; s: [number, number, number] }[] = [
-    { p: [w / 2, y, e], s: [w, 0.02, 0.02] }, { p: [w / 2, y, d - e], s: [w, 0.02, 0.02] },
-    { p: [e, y, d / 2], s: [0.02, 0.02, d] }, { p: [w - e, y, d / 2], s: [0.02, 0.02, d] },
-  ];
+  const y = h - 0.07, e = 0.03, t = 0.02;
+  // Inward-facing planes (FrontSide, same winding rule as the walls): a strip drops away together with its wall when orbiting outside.
+  const geos = useMemo(() => [
+    planeGeo([0, y, e], [w, 0, 0], [0, t, 0], [0, 0, 1]),
+    planeGeo([0, y, d - e], [w, 0, 0], [0, t, 0], [0, 0, -1]),
+    planeGeo([e, y, 0], [0, 0, d], [0, t, 0], [1, 0, 0]),
+    planeGeo([w - e, y, 0], [0, 0, d], [0, t, 0], [-1, 0, 0]),
+  ], [w, y, d]);
+  useEffect(() => () => geos.forEach((g) => g.dispose()), [geos]);
   return (
     <group>
-      {strips.map((s, i) => (
-        <mesh key={i} position={s.p} material={mat}>
-          <boxGeometry args={s.s} />
-        </mesh>
-      ))}
+      {geos.map((g, i) => <mesh key={i} geometry={g} material={mat} />)}
     </group>
   );
 }
@@ -156,31 +156,97 @@ function BoxShell() {
   );
 }
 
-/** Furniture proxies: faint, hidden by toggle. They are guesses, so they are drawn as outlines. */
+type V3 = [number, number, number];
+type Mat = 'metal' | 'frame' | 'fabric' | 'plaid' | 'wood' | 'panel' | 'dark';
+/** One part of a styled furniture box: lo/hi are corners in metres from the box's min corner. Always inside the box. */
+type Part = [V3, V3, Mat];
+
+/** Stylised look per real furniture label (room-shell.json). Visual only: the engine still sees the single box. All parts stay inside the box bounds. */
+function partsFor(b: { id: string }, [sx, sy, sz]: V3): Part[] {
+  const inset = (n: number) => Math.min(n, sx / 4, sz / 4);
+  if (b.id.startsWith('bed')) {
+    const fh = sy * 0.4, i = inset(0.02);   // frame, then a soft mattress on top
+    return [[[0, 0, 0], [sx, fh, sz], 'frame'], [[i, fh, i], [sx - i, sy, sz - i], b.id === 'bed_b' ? 'plaid' : 'fabric']];
+  }
+  if (b.id === 'desk') {
+    const l = 0.05, i = 0.02, top = sy - 0.04;   // top slab and four legs
+    return [
+      [[0, top, 0], [sx, sy, sz], 'wood'],
+      ...[[i, i], [sx - i - l, i], [i, sz - i - l], [sx - i - l, sz - i - l]].map(([x, z]): Part => [[x, 0, z], [x + l, top, z + l], 'frame']),
+    ];
+  }
+  if (b.id === 'chair') {
+    const l = 0.03, st = sy * 0.43;   // seat, back on the min-z side, four legs
+    return [
+      [[0, st, 0], [sx, st + 0.05, sz], 'fabric'],
+      [[0, st + 0.05, 0], [sx, sy, 0.04], 'fabric'],
+      ...[[0, 0], [sx - l, 0], [0, sz - l], [sx - l, sz - l]].map(([x, z]): Part => [[x, 0, z], [x + l, st, z + l], 'frame']),
+    ];
+  }
+  if (b.id === 'wardrobe') {
+    // The movable door (MovableOccluders) covers the first 0.55 m of the front. Two panel doors fill the rest; the body sits 12 mm behind.
+    const f = 0.012, x0 = 0.56, g = 0.004, wd = (sx - x0 - 0.01 - g) / 2;
+    return [
+      [[0, 0, f], [sx, sy, sz], 'metal'],
+      [[0, 0, 0], [0.55, sy, f], 'dark'],
+      [[x0, 0.01, 0], [x0 + wd, sy - 0.01, f], 'panel'],
+      [[x0 + wd + g, 0.01, 0], [sx - 0.01, sy - 0.01, f], 'panel'],
+    ];
+  }
+  return [[[0, 0, 0], [sx, sy, sz], 'metal']];
+}
+
+/** Furniture proxies. points/boxes: faint outlines, hidden by the toggle. pbr: always solid; the toggle only shows or hides the white edges. */
 export function Proxies() {
   const { furniture } = useApp((s) => s.shell)!;
   const show = useApp((s) => s.showProxies);
   const pbr = renderMode() === 'pbr';
-  const metal = useMemo(() => (pbr ? metalTexture() : null), [pbr]);
-  useEffect(() => () => metal?.dispose(), [metal]);
-  if (!show) return null;
+  const mats = useMemo(() => {
+    if (!pbr) return null;
+    const metal = metalTexture();
+    const m = (p: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(p);
+    return {
+      tex: metal,
+      metal: m({ map: metal, color: '#ffffff', ...METAL_PBR }),
+      frame: m({ color: '#2b3038', roughness: 0.45, metalness: 0.8 }),
+      fabric: m({ color: '#45546a', roughness: 0.95, metalness: 0 }),
+      plaid: m({ color: '#7a2431', roughness: 0.95, metalness: 0 }),
+      wood: m({ color: '#6a5039', roughness: 0.55, metalness: 0.05 }),
+      panel: m({ color: '#3d4859', roughness: 0.4, metalness: 0.75 }),
+      dark: m({ color: '#0e1217', roughness: 0.8, metalness: 0.2 }),
+    };
+  }, [pbr]);
+  useEffect(() => () => { if (mats) { mats.tex.dispose(); (Object.values(mats) as unknown[]).forEach((x) => x instanceof THREE.Material && x.dispose()); } }, [mats]);
+  if (!pbr && !show) return null;
   return (
     <group>
       {furniture.map((b) => {
-        const size = b.max.map((v, i) => v - b.min[i]) as [number, number, number];
-        const c = b.min.map((v, i) => v + size[i] / 2) as [number, number, number];
+        const size = b.max.map((v, i) => v - b.min[i]) as V3;
+        const c = b.min.map((v, i) => v + size[i] / 2) as V3;
         return (
           <group key={b.id} position={c}>
-            <mesh castShadow={pbr} receiveShadow={pbr}>
-              <boxGeometry args={size} />
-              {pbr
-                ? <meshStandardMaterial map={metal} color="#ffffff" {...METAL_PBR} />
-                : <meshStandardMaterial color="#cfd6de" transparent opacity={0.07} depthWrite={false} />}
-            </mesh>
-            <lineSegments>
-              <edgesGeometry args={[new THREE.BoxGeometry(...size)]} />
-              <lineBasicMaterial color="#ffffff" transparent opacity={0.28} />
-            </lineSegments>
+            {mats
+              ? partsFor(b, size).map(([lo, hi, k], i) => {
+                const s = hi.map((v, j) => v - lo[j]) as V3;
+                const p = lo.map((v, j) => v + s[j] / 2 - size[j] / 2) as V3;
+                return (
+                  <mesh key={i} position={p} material={mats[k]} castShadow receiveShadow>
+                    <boxGeometry args={s} />
+                  </mesh>
+                );
+              })
+              : (
+                <mesh>
+                  <boxGeometry args={size} />
+                  <meshStandardMaterial color="#cfd6de" transparent opacity={0.07} depthWrite={false} />
+                </mesh>
+              )}
+            {show && (
+              <lineSegments>
+                <edgesGeometry args={[new THREE.BoxGeometry(...size)]} />
+                <lineBasicMaterial color="#ffffff" transparent opacity={0.28} />
+              </lineSegments>
+            )}
           </group>
         );
       })}
@@ -229,9 +295,10 @@ export function MovableOccluders() {
                 : <meshStandardMaterial color="#e8edf2" transparent opacity={0.5} roughness={0.8} />}
             </mesh>
             {pbr && (
-              // handle: same pivot group, 0.03 x 0.2 x 0.02 m, fully inside localMin/localMax (the 0.03 m thick door slab)
-              <mesh position={[o.localMax[0] - 0.06, o.localMin[1] + size[1] * 0.5, o.localMin[2] + size[2] / 2]} castShadow>
-                <boxGeometry args={[0.03, 0.2, Math.min(0.02, size[2])]} />
+              // Handle: visual only (never in the engine, no effect on visibility). Same pivot group, 5 mm proud of the room-facing
+              // face of the slab (local z = localMin[2], the side the leaf opens towards), so it shows and turns with the door.
+              <mesh position={[o.localMax[0] - 0.06, o.localMin[1] + size[1] * 0.5, o.localMin[2] - 0.0025]} castShadow>
+                <boxGeometry args={[0.03, 0.2, 0.005]} />
                 <meshStandardMaterial color="#b08d4a" roughness={0.3} metalness={0.9} />
               </mesh>
             )}
