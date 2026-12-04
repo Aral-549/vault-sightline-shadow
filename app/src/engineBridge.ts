@@ -29,7 +29,7 @@ export function plainReason(e: EngineErr, cams: { id: string; label: string }[])
   }
 }
 
-export const CELL = 0.05; // m, shadow texture cell (the engine coverage grid is 0.25 m and is separate)
+export const CELL = 0.025; // m, shadow texture cell (the engine coverage grid is 0.25 m and is separate)
 
 export interface Surface {
   id: string;
@@ -49,6 +49,7 @@ export type SubjectState =
   | { kind: 'unseen'; pin: Vec3 | null }
   | { kind: 'absent' };
 
+const HATCH = Math.round(0.25 / CELL);   // hatch period stays 0.25 m whatever the cell size
 const cells = (len: number) => Math.max(1, Math.round(len / CELL));
 
 export class EngineModel {
@@ -205,7 +206,7 @@ export class EngineModel {
         const edge = at(i - 1, j) === 1 || at(i + 1, j) === 1 || at(i, j - 1) === 1 || at(i, j + 1) === 1;
         const o = (j * nu + i) * 4;
         if (edge) { data[o] = 200; data[o + 1] = 30; data[o + 2] = 30; data[o + 3] = 225; }
-        else if ((i + j) % 5 === 0) { data[o] = 200; data[o + 1] = 30; data[o + 2] = 30; data[o + 3] = 70; }   // hatch: not colour alone
+        else if ((i + j) % HATCH === 0) { data[o] = 200; data[o + 1] = 30; data[o + 2] = 30; data[o + 3] = 70; }   // hatch: not colour alone
         else { data[o] = 30; data[o + 1] = 36; data[o + 2] = 43; data[o + 3] = 140; }
       }
     }
