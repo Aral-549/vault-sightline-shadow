@@ -23,7 +23,7 @@
 </style>
 </head>
 <body>
-<div id="title"><b>Room scan</b><span>Built from 6091370112382673520.mp4 · dark = never seen by the video</span></div>
+<div id="title"><b>Room scan</b><span>Built from video_20261203_193058.mp4 (4K) · dark = never seen by the video</span></div>
 <div id="help"></div>
 <div id="rec"><i></i><span id="reclabel"></span></div>
 <div id="hud" role="toolbar" aria-label="Camera view">
@@ -114,7 +114,7 @@ function dirFrom(yaw, pitch) { return new THREE.Vector3(Math.sin(yaw) * Math.cos
 
 // Orbit state
 const orbitTarget = new THREE.Vector3(center.x, 0.6, center.z);
-let oTheta = Math.atan2(meta.cctv.pos[0] - orbitTarget.x, meta.cctv.pos[2] - orbitTarget.z) + 0.5, oPhi = 0.9, oR = 4.6; // start on the open side
+let oTheta = Math.atan2(meta.cctv.pos[0] - orbitTarget.x, meta.cctv.pos[2] - orbitTarget.z) + 0.5, oPhi = 0.9, oR = Math.max(4.6, 0.8 * lo.distanceTo(hi)); // start on the open side, outside the scanned walls
 function orbitPos() { return orbitTarget.clone().add(new THREE.Vector3(oR * Math.sin(oPhi) * Math.sin(oTheta), oR * Math.cos(oPhi), oR * Math.sin(oPhi) * Math.cos(oTheta))); }
 
 // ---------- eased transitions

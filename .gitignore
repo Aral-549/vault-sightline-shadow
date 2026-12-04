@@ -1,3 +1,5 @@
 node_modules/
 dist/
 room-scan/work/
+# 4K scan video, 227 MB: GitHub rejects files over 100 MB. Never commit it.
+video/video_20261203_193058.mp4
