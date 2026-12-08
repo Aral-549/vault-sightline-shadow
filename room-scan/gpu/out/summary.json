@@ -1,0 +1,8 @@
+{
+ "frames_with_poses": 30,
+ "gaussians": 525378,
+ "steps": 7000,
+ "scale": 2,
+ "final_l1": 0.0425,
+ "seconds": 328
+}

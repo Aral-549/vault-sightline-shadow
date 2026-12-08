@@ -1,7 +1,7 @@
 # Engine smoke run (not a test)
 
 Real files: `data/scene/room-shell.json`, `data/scenario/scenario.json`. Views are renders of the room scan; scale is a GUESS (+/-20%).
-Run time: 10 ms. Subjects: Subject A (1 span(s), 191 frames), Subject B (1 span(s), 96 frames).
+Run time: 23 ms. Subjects: Subject A (1 span(s), 191 frames), Subject B (1 span(s), 96 frames).
 
 ## Events
 

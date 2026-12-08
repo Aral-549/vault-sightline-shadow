@@ -1,8 +1,107 @@
-﻿import { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+﻿import { Component, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { reducedMotion, renderMode, useApp, type Camera, type Occluder } from './store';
 import { FLOOR_PBR, METAL_PBR, WALL_PBR, floorTexture, metalTexture, wallTexture } from './pbrTextures';
+
+export const scanShaderUniforms = {
+  uScan: { value: 0 },
+  uTime: { value: 0 },
+};
+
+export function ScanUniformDriver() {
+  useFrame(({ clock }, dt) => {
+    const target = useApp.getState().scanAnalysis ? 1 : 0;
+    if (reducedMotion()) {
+      scanShaderUniforms.uScan.value = target;
+      scanShaderUniforms.uTime.value = 0;
+    } else {
+      const k = 1 - Math.exp(-10 * Math.min(dt, 0.1));
+      scanShaderUniforms.uScan.value += (target - scanShaderUniforms.uScan.value) * k;
+      scanShaderUniforms.uTime.value = clock.elapsedTime;
+    }
+  });
+  return null;
+}
+
+function makeLidarScanMaterial(src: THREE.Material, maxAniso: number): THREE.MeshBasicMaterial {
+  const std = src as THREE.MeshStandardMaterial & THREE.MeshBasicMaterial;
+  if (std.map) {
+    std.map.anisotropy = maxAniso;
+    std.map.needsUpdate = true;
+  }
+  const mat = new THREE.MeshBasicMaterial({
+    map: std.map ?? null,
+    color: std.map ? new THREE.Color('#ffffff') : std.color ? std.color.clone() : new THREE.Color('#cfd6de'),
+    vertexColors: !!std.vertexColors,
+    side: std.side ?? THREE.FrontSide,
+    transparent: !!std.transparent,
+    opacity: std.opacity ?? 1,
+    toneMapped: false,
+  });
+  mat.customProgramCacheKey = () => 'lidar-connor-base-v2';
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uScan = scanShaderUniforms.uScan;
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform float uScan;`,
+      )
+      .replace(
+        '#include <dithering_fragment>',
+        `#include <dithering_fragment>
+        if ( uScan > 0.002 ) {
+          // Dim room texture into deep slate-indigo in Blue World so cyan triangle wireframe pops sharply
+          float lum = dot( gl_FragColor.rgb, vec3( 0.299, 0.587, 0.114 ) );
+          vec3 deepNavy = mix( vec3( 0.012, 0.025, 0.055 ), vec3( 0.045, 0.095, 0.185 ), clamp( lum, 0.0, 1.0 ) );
+          gl_FragColor.rgb = mix( gl_FragColor.rgb, deepNavy, uScan );
+        }`,
+      );
+  };
+  return mat;
+}
+
+function makeBlueWireMaterial(): THREE.MeshBasicMaterial {
+  const mat = new THREE.MeshBasicMaterial({
+    color: '#3cc8ff',
+    wireframe: true,
+    transparent: true,
+    opacity: 0.34,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+  });
+  mat.customProgramCacheKey = () => 'lidar-sentry-wire-v1';
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec3 vWireWorldPos;`,
+      )
+      .replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
+        vWireWorldPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec3 vWireWorldPos;`,
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `vec3 deepBlue = vec3( 0.10, 0.26, 1.0 );
+        vec3 cyanGlow = vec3( 0.28, 0.86, 1.0 );
+        vec3 wireCol = mix( deepBlue, cyanGlow, smoothstep( 0.0, 2.6, vWireWorldPos.y ) );
+        gl_FragColor = vec4( wireCol * 0.92, diffuseColor.a );`,
+      );
+  };
+  return mat;
+}
 
 function dotTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 32;
@@ -10,21 +109,97 @@ function dotTexture() {
   return new THREE.CanvasTexture(c);
 }
 
-/** points.bin: 16 B per point, float32 xyz + uint8 rgb + pad. Looks only; nothing is raycast against it. */
+class GlbErrorBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? this.props.fallback : this.props.children; }
+}
+
+/** points.bin: 16 B per point, float32 xyz + uint8 rgb + pad. Or scene.glb textured LiDAR scan mesh when generator.sceneGlb is set. Looks only; nothing is raycast against it. */
 export function PointCloud() {
   const mode = renderMode();
-  useEffect(() => { if (mode === 'pbr') useApp.getState().set({ loaded: true }); }, [mode]);   // no scan to wait for
-  if (mode !== 'points') return null;   // ?render=boxes: no scan points; pbr: stylised skin instead (engine only uses boxes anyway)
+  const sceneId = useApp((s) => s.sceneId);
+  const sceneGlb = useApp((s) => s.shell?.generator?.sceneGlb);
+  useEffect(() => { if (mode === 'pbr' || mode === 'boxes') useApp.getState().set({ loaded: true }); }, [mode]);
+  if (mode !== 'scan' && mode !== 'points') return null;
+  if (mode === 'scan' && sceneGlb) {
+    return (
+      <GlbErrorBoundary key={`${sceneId}:${sceneGlb}`} fallback={<PointCloudInner />}>
+        <RoomMesh glbName={sceneGlb} />
+      </GlbErrorBoundary>
+    );
+  }
   return <PointCloudInner />;
+}
+
+function RoomMesh({ glbName }: { glbName: string }) {
+  const sceneId = useApp((s) => s.sceneId);
+  const scanAnalysis = useApp((s) => s.scanAnalysis);
+  const { gl } = useThree();
+  const url = sceneId === 'default' ? `./${glbName}` : `./scenes/${encodeURIComponent(sceneId)}/${glbName}`;
+  const gltf = useGLTF(url);
+  const { cloned, wireClone, wireMat, createdMats } = useMemo(() => {
+    const c = gltf.scene.clone(true);
+    const wc = gltf.scene.clone(true);
+    const wm = makeBlueWireMaterial();
+    const maxAniso = Math.min(16, gl.capabilities.getMaxAnisotropy());
+    const mats: THREE.Material[] = [wm];
+    const cache = new Map<THREE.Material, THREE.Material>();
+    c.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      m.castShadow = false;
+      m.receiveShadow = false;
+      const remap = (src: THREE.Material) => {
+        let out = cache.get(src);
+        if (!out) {
+          out = makeLidarScanMaterial(src, maxAniso);
+          cache.set(src, out);
+          mats.push(out);
+        }
+        return out;
+      };
+      m.material = Array.isArray(m.material) ? m.material.map(remap) : remap(m.material);
+    });
+    wc.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      m.material = wm;
+      m.renderOrder = 1;
+      m.frustumCulled = false;
+    });
+    return { cloned: c, wireClone: wc, wireMat: wm, createdMats: mats };
+  }, [gltf, gl]);
+  useEffect(() => {
+    useApp.getState().set({ loaded: true });
+    return () => {
+      cloned.clear();
+      wireClone.clear();
+      void wireMat;
+      createdMats.forEach((mt) => mt.dispose());
+    };
+  }, [cloned, wireClone, wireMat, createdMats]);
+  return (
+    <group>
+      <primitive object={cloned} />
+      <primitive object={wireClone} visible={scanAnalysis} />
+    </group>
+  );
 }
 
 function PointCloudInner() {
   const shell = useApp((s) => s.shell)!;
+  const sceneId = useApp((s) => s.sceneId);
   const low = useApp((s) => s.lowQuality);
+  const scan = useApp((s) => s.scanAnalysis);
   const geo = useMemo(() => new THREE.BufferGeometry(), []);
   useEffect(() => {
     let dead = false;
-    fetch('./points.bin').then((r) => r.arrayBuffer()).then((buf) => {
+    const url = sceneId === 'default' ? './points.bin' : `./scenes/${encodeURIComponent(sceneId)}/points.bin`;
+    fetch(url).then((r) => {
+      if (!r.ok) throw new Error(`points missing (${r.status})`);
+      return r.arrayBuffer();
+    }).then((buf) => {
       if (dead) return;
       const f = new THREE.InterleavedBuffer(new Float32Array(buf), 4);
       geo.setAttribute('position', new THREE.InterleavedBufferAttribute(f, 3, 0));
@@ -32,10 +207,13 @@ function PointCloudInner() {
       geo.setAttribute('color', new THREE.InterleavedBufferAttribute(c, 3, 12, true));
       geo.computeBoundingSphere();
       useApp.getState().set({ loaded: true });
+    }).catch(() => {
+      if (!dead) useApp.getState().set({ loaded: true });
     });
     return () => { dead = true; };
-  }, [geo]);
+  }, [geo, sceneId]);
   const map = useMemo(dotTexture, []);
+  useEffect(() => () => { geo.dispose(); map.dispose(); }, [geo, map]);
   const t = shell.pointsTransform;
   const m = useMemo(() => {
     const R = t.rotation3x3, s = t.scale, q = t.translation;
@@ -46,7 +224,7 @@ function PointCloudInner() {
   }, [t]);
   return (
     <points geometry={geo} matrix={m} matrixAutoUpdate={false} frustumCulled={false}>
-      <pointsMaterial size={low ? 0.03 : 0.024} vertexColors map={map} alphaTest={0.35} sizeAttenuation color="#d8dde3" />
+      <pointsMaterial size={low ? 0.032 : 0.028} vertexColors map={map} alphaTest={0.25} sizeAttenuation color={scan ? '#4cc9f0' : '#ffffff'} />
     </points>
   );
 }
@@ -135,23 +313,31 @@ export function CoveStrips() {
 }
 
 function BoxShell() {
-  const { shell } = useApp((s) => s.shell)!;
+  const { shell, generator } = useApp((s) => s.shell)!;
+  const hasGlb = !!generator?.sceneGlb && renderMode() === 'scan';
+  const scan = useApp((s) => s.scanAnalysis);
   const [w, h, d] = shell.size;
   return (
     <group>
-      <mesh position={[w / 2, h / 2, d / 2]}>
-        <boxGeometry args={[w, h, d]} />
-        <meshStandardMaterial color="#aab4c0" side={THREE.BackSide} transparent opacity={0.16} depthWrite={false} roughness={1} />
-      </mesh>
+      {!hasGlb && (
+        <mesh position={[w / 2, h / 2, d / 2]}>
+          <boxGeometry args={[w, h, d]} />
+          <meshStandardMaterial color={scan ? '#1e3a5f' : '#8fa0b5'} side={THREE.BackSide} transparent opacity={scan ? 0.08 : 0.05} depthWrite={false} roughness={1} />
+        </mesh>
+      )}
       <lineSegments position={[w / 2, h / 2, d / 2]}>
         <edgesGeometry args={[new THREE.BoxGeometry(w, h, d)]} />
-        <lineBasicMaterial color="#e6ebf0" transparent opacity={0.35} />
+        <lineBasicMaterial color={scan ? '#38bdf8' : '#94a3b8'} transparent opacity={scan ? 0.36 : hasGlb ? 0.14 : 0.22} />
       </lineSegments>
-      <mesh rotation-x={-Math.PI / 2} position={[w / 2, -0.002, d / 2]} receiveShadow>
-        <planeGeometry args={[w, d]} />
-        <meshStandardMaterial color="#2a323c" roughness={1} transparent opacity={0.55} depthWrite={false} />
-      </mesh>
-      <gridHelper args={[Math.max(w, d), Math.round(Math.max(w, d)), '#4a5560', '#2f3841']} position={[w / 2, 0.001, d / 2]} />
+      {!hasGlb && (
+        <>
+          <mesh rotation-x={-Math.PI / 2} position={[w / 2, -0.002, d / 2]} receiveShadow>
+            <planeGeometry args={[w, d]} />
+            <meshStandardMaterial color="#1a2029" roughness={1} transparent opacity={0.4} depthWrite={false} />
+          </mesh>
+          <gridHelper args={[Math.max(w, d), Math.round(Math.max(w, d)), '#4a5560', '#2f3841']} position={[w / 2, 0.001, d / 2]} />
+        </>
+      )}
     </group>
   );
 }
@@ -333,7 +519,7 @@ function Marker({ cam: c, active, draggable }: { cam: Camera; active: boolean; d
   const dragging = useRef(false);
   const showCones = useApp((s) => s.showCones);
   const lowQ = useApp((s) => s.lowQuality);
-  const cone = showCones && renderMode() === 'pbr' && !lowQ;
+  const cone = showCones && !lowQ;
   const coneGeo = useMemo(() => {
     const L = 3, hy = Math.tan(THREE.MathUtils.degToRad(c.fovDeg / 2)) * L, hx = hy * (16 / 9);
     const q = [[-hx, -hy, -L], [hx, -hy, -L], [hx, hy, -L], [-hx, hy, -L]];

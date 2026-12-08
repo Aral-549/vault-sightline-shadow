@@ -1,0 +1,5 @@
+{"stage": "sentry_start", "ts": "2026-12-07T21:42:26.548841+00:00", "elapsed_s": 0.0, "sentry_dir": "/home/h3r0-k1ll3r/Downloads/Kiroween/Sentry4D-CV", "name": "sentry_room"}
+{"stage": "poses_3d", "ts": "2026-12-07T21:47:53.969853+00:00", "elapsed_s": 327.42, "subjects": 1}
+{"stage": "masks_sam2", "ts": "2026-12-07T21:57:19.625770+00:00", "elapsed_s": 893.08, "cameras": 4}
+{"stage": "objects_3d", "ts": "2026-12-07T21:58:52.229204+00:00", "elapsed_s": 985.68, "raw": 10, "refined": 10}
+{"stage": "sentry_export", "ts": "2026-12-07T21:58:52.275933+00:00", "elapsed_s": 985.73, "subjects": 1, "tracked_objects": 10, "cameras": 4, "clusters": 56}

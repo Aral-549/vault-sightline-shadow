@@ -1,0 +1,14 @@
+{
+  "id": "hostel_real",
+  "label": "Hostel Real",
+  "createdAt": "2026-12-07T13:08:46.072586+00:00",
+  "video": "6091370112382673520.mp4",
+  "points": 400000,
+  "size": [
+    2.122,
+    2.6,
+    2.363
+  ],
+  "clusters": 5,
+  "hasScenario": false
+}

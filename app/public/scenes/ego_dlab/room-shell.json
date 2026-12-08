@@ -1,0 +1,815 @@
+{
+  "format": "vault-sightline-shadow room-shell v1",
+  "units": "metres",
+  "frame": "Three.js right-handed, +Y up, floor y=0",
+  "yawConvention": "forward = (-sin(yaw)cos(pitch), sin(pitch), -cos(yaw)cos(pitch)); yaw 0 looks along -Z",
+  "generator": {
+    "script": "scripts/ingest_lidar.py",
+    "sourceScan": "cnb_dlab_0215.obj",
+    "vertices": 386534,
+    "sceneGlb": "scene.glb",
+    "recording": "recording_20220215_S21_S22_01",
+    "egobodyScene": "cnb_dlab_0215"
+  },
+  "pointsTransform": {
+    "description": "Pre-aligned LiDAR mesh scene.glb in room metres (scale=1, R=I, t=0)",
+    "scale": 1.0,
+    "rotation3x3": [
+      [
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "translation": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "scaleRef": {
+      "method": "Pre-made 3D scan (EGOBODY_METRIC), metric scale 1.0000.",
+      "measuredDoorHeightInCloud": null,
+      "factorApplied": 1.0,
+      "basis": "EGOBODY_METRIC"
+    },
+    "scaleUncertainty": "metric scan",
+    "pointsInsideShellPercent": 99.0
+  },
+  "shell": {
+    "size": [
+      7.8,
+      2.5,
+      7.04
+    ],
+    "min": [
+      0,
+      0,
+      0
+    ],
+    "max": [
+      7.8,
+      2.5,
+      7.04
+    ],
+    "surfaces": {
+      "floor": {
+        "y": 0.0
+      },
+      "ceiling": {
+        "y": 2.5,
+        "basis": "EGOBODY_METRIC"
+      }
+    }
+  },
+  "furniture": [
+    {
+      "id": "obj1",
+      "label": "Object 1 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        2.456,
+        0.0,
+        1.05
+      ],
+      "max": [
+        2.606,
+        0.747,
+        1.65
+      ]
+    },
+    {
+      "id": "obj2",
+      "label": "Object 2 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        2.606,
+        0.0,
+        0.9
+      ],
+      "max": [
+        2.756,
+        0.748,
+        1.8
+      ]
+    },
+    {
+      "id": "obj3",
+      "label": "Object 3 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        2.756,
+        0.0,
+        0.75
+      ],
+      "max": [
+        3.206,
+        0.76,
+        1.8
+      ]
+    },
+    {
+      "id": "obj4",
+      "label": "Object 4 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        3.206,
+        0.0,
+        0.9
+      ],
+      "max": [
+        3.356,
+        0.76,
+        1.8
+      ]
+    },
+    {
+      "id": "obj5",
+      "label": "Object 5 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        3.356,
+        0.0,
+        1.05
+      ],
+      "max": [
+        3.506,
+        0.764,
+        1.65
+      ]
+    },
+    {
+      "id": "obj6",
+      "label": "Object 6 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        3.806,
+        0.0,
+        1.5
+      ],
+      "max": [
+        3.956,
+        0.585,
+        1.8
+      ]
+    },
+    {
+      "id": "obj7",
+      "label": "Object 7 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        3.956,
+        0.0,
+        0.3
+      ],
+      "max": [
+        4.556,
+        0.427,
+        0.6
+      ]
+    },
+    {
+      "id": "obj8",
+      "label": "Object 8 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        3.956,
+        0.0,
+        1.35
+      ],
+      "max": [
+        4.106,
+        0.631,
+        1.95
+      ]
+    },
+    {
+      "id": "obj9",
+      "label": "Object 9 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        4.106,
+        0.0,
+        0.6
+      ],
+      "max": [
+        4.556,
+        0.41,
+        0.75
+      ]
+    },
+    {
+      "id": "obj10",
+      "label": "Object 10 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        4.106,
+        0.0,
+        1.2
+      ],
+      "max": [
+        4.256,
+        0.616,
+        2.1
+      ]
+    },
+    {
+      "id": "obj11",
+      "label": "Object 11 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        4.256,
+        0.0,
+        1.05
+      ],
+      "max": [
+        4.406,
+        0.596,
+        2.25
+      ]
+    },
+    {
+      "id": "obj12",
+      "label": "Object 12 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        4.406,
+        0.0,
+        0.9
+      ],
+      "max": [
+        4.556,
+        0.637,
+        2.4
+      ]
+    },
+    {
+      "id": "obj13",
+      "label": "Object 13 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        4.556,
+        0.0,
+        1.05
+      ],
+      "max": [
+        4.706,
+        0.692,
+        2.55
+      ]
+    },
+    {
+      "id": "obj14",
+      "label": "Object 14 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        4.706,
+        0.0,
+        1.2
+      ],
+      "max": [
+        4.856,
+        0.694,
+        2.7
+      ]
+    },
+    {
+      "id": "obj15",
+      "label": "Object 15 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        4.856,
+        0.0,
+        1.35
+      ],
+      "max": [
+        5.006,
+        0.701,
+        2.85
+      ]
+    },
+    {
+      "id": "obj16",
+      "label": "Object 16 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        5.006,
+        0.0,
+        1.5
+      ],
+      "max": [
+        5.306,
+        0.72,
+        3.0
+      ]
+    },
+    {
+      "id": "obj17",
+      "label": "Object 17 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        5.306,
+        0.0,
+        1.65
+      ],
+      "max": [
+        5.456,
+        0.668,
+        3.15
+      ]
+    },
+    {
+      "id": "obj18",
+      "label": "Object 18 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        5.456,
+        0.0,
+        1.8
+      ],
+      "max": [
+        5.606,
+        0.691,
+        3.0
+      ]
+    },
+    {
+      "id": "obj19",
+      "label": "Object 19 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        5.606,
+        0.0,
+        1.95
+      ],
+      "max": [
+        5.756,
+        0.714,
+        2.85
+      ]
+    },
+    {
+      "id": "obj20",
+      "label": "Object 20 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        5.756,
+        0.0,
+        1.2
+      ],
+      "max": [
+        5.906,
+        0.465,
+        1.5
+      ]
+    },
+    {
+      "id": "obj21",
+      "label": "Object 21 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        5.756,
+        0.0,
+        2.1
+      ],
+      "max": [
+        5.906,
+        0.654,
+        2.7
+      ]
+    },
+    {
+      "id": "obj22",
+      "label": "Object 22 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        5.906,
+        0.0,
+        1.35
+      ],
+      "max": [
+        6.056,
+        0.417,
+        1.65
+      ]
+    },
+    {
+      "id": "obj23",
+      "label": "Object 23 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        5.906,
+        0.0,
+        2.25
+      ],
+      "max": [
+        6.056,
+        0.609,
+        2.55
+      ]
+    },
+    {
+      "id": "obj24",
+      "label": "Object 24 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        6.206,
+        0.0,
+        1.65
+      ],
+      "max": [
+        6.506,
+        0.4,
+        1.8
+      ]
+    },
+    {
+      "id": "obj25",
+      "label": "Object 25 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        6.356,
+        0.0,
+        1.8
+      ],
+      "max": [
+        6.656,
+        0.41,
+        1.95
+      ]
+    },
+    {
+      "id": "obj26",
+      "label": "Object 26 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.18 m.",
+      "min": [
+        7.406,
+        0.0,
+        3.9
+      ],
+      "max": [
+        7.556,
+        0.401,
+        4.35
+      ]
+    }
+  ],
+  "occluders": [],
+  "cameras": [
+    {
+      "id": "kinect_12",
+      "label": "Kinect 12 (Master)",
+      "position": [
+        0.842,
+        1.243,
+        5.103
+      ],
+      "yawDeg": -65.0,
+      "pitchDeg": -4.5,
+      "rollDeg": 0.0,
+      "fovDeg": 60.9,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "basis": "EgoBody calibrated (recording_20220215_S21_S22_01)"
+    },
+    {
+      "id": "kinect_11",
+      "label": "Kinect 11 (Sub 1)",
+      "position": [
+        0.15,
+        1.237,
+        3.483
+      ],
+      "yawDeg": -68.7,
+      "pitchDeg": -4.6,
+      "rollDeg": 0.0,
+      "fovDeg": 60.8,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "basis": "EgoBody calibrated (recording_20220215_S21_S22_01)"
+    },
+    {
+      "id": "kinect_13",
+      "label": "Kinect 13 (Sub 2)",
+      "position": [
+        2.299,
+        1.231,
+        6.278
+      ],
+      "yawDeg": -35.9,
+      "pitchDeg": -0.6,
+      "rollDeg": 0.0,
+      "fovDeg": 61.2,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "basis": "EgoBody calibrated (recording_20220215_S21_S22_01)"
+    },
+    {
+      "id": "kinect_14",
+      "label": "Kinect 14 (Sub 3)",
+      "position": [
+        0.991,
+        1.231,
+        2.075
+      ],
+      "yawDeg": -99.1,
+      "pitchDeg": -0.4,
+      "rollDeg": 0.0,
+      "fovDeg": 60.8,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "basis": "EgoBody calibrated (recording_20220215_S21_S22_01)"
+    },
+    {
+      "id": "kinect_15",
+      "label": "Kinect 15 (Sub 4)",
+      "position": [
+        5.831,
+        1.231,
+        6.284
+      ],
+      "yawDeg": 37.5,
+      "pitchDeg": -3.4,
+      "rollDeg": 0.0,
+      "fovDeg": 60.8,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "basis": "EgoBody calibrated (recording_20220215_S21_S22_01)"
+    }
+  ],
+  "walkableFloor": {
+    "outer": [
+      [
+        0.25,
+        0.25
+      ],
+      [
+        7.55,
+        0.25
+      ],
+      [
+        7.55,
+        6.79
+      ],
+      [
+        0.25,
+        6.79
+      ]
+    ],
+    "holesRectXZ": [
+      [
+        2.336,
+        0.93,
+        2.726,
+        1.77
+      ],
+      [
+        2.486,
+        0.78,
+        2.876,
+        1.92
+      ],
+      [
+        2.636,
+        0.63,
+        3.326,
+        1.92
+      ],
+      [
+        3.086,
+        0.78,
+        3.476,
+        1.92
+      ],
+      [
+        3.236,
+        0.93,
+        3.626,
+        1.77
+      ],
+      [
+        3.686,
+        1.38,
+        4.076,
+        1.92
+      ],
+      [
+        3.836,
+        0.25,
+        4.676,
+        0.72
+      ],
+      [
+        3.836,
+        1.23,
+        4.226,
+        2.07
+      ],
+      [
+        3.986,
+        0.48,
+        4.676,
+        0.87
+      ],
+      [
+        3.986,
+        1.08,
+        4.376,
+        2.22
+      ],
+      [
+        4.136,
+        0.93,
+        4.526,
+        2.37
+      ],
+      [
+        4.286,
+        0.78,
+        4.676,
+        2.52
+      ],
+      [
+        4.436,
+        0.93,
+        4.826,
+        2.67
+      ],
+      [
+        4.586,
+        1.08,
+        4.976,
+        2.82
+      ],
+      [
+        4.736,
+        1.23,
+        5.126,
+        2.97
+      ],
+      [
+        4.886,
+        1.38,
+        5.426,
+        3.12
+      ],
+      [
+        5.186,
+        1.53,
+        5.576,
+        3.27
+      ],
+      [
+        5.336,
+        1.68,
+        5.726,
+        3.12
+      ],
+      [
+        5.486,
+        1.83,
+        5.876,
+        2.97
+      ],
+      [
+        5.636,
+        1.08,
+        6.026,
+        1.62
+      ],
+      [
+        5.636,
+        1.98,
+        6.026,
+        2.82
+      ],
+      [
+        5.786,
+        1.23,
+        6.176,
+        1.77
+      ],
+      [
+        5.786,
+        2.13,
+        6.176,
+        2.67
+      ],
+      [
+        6.086,
+        1.53,
+        6.626,
+        1.92
+      ],
+      [
+        6.236,
+        1.68,
+        6.776,
+        2.07
+      ],
+      [
+        7.286,
+        3.78,
+        7.55,
+        4.47
+      ]
+    ],
+    "basis": "derived from EgoBody room mesh + calibrated Kinect extrinsics"
+  },
+  "alignTransform": {
+    "shift": [
+      4.27737,
+      0.10095,
+      3.26549
+    ],
+    "R": [
+      [
+        0.999995,
+        0.003208,
+        1.1e-05
+      ],
+      [
+        -0.003208,
+        0.999972,
+        0.006827
+      ],
+      [
+        1.1e-05,
+        -0.006827,
+        0.999977
+      ]
+    ],
+    "scale": 1.0
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "id": "smartspaces_lab",
+  "label": "SmartSpaces Lab_000 (4 Cams)",
+  "source": "nvidia/PhysicalAI-SmartSpaces/val/Lab_000",
+  "kind": "smartspaces_vggt",
+  "points": 288999,
+  "size": [
+    7.15,
+    5.9,
+    12.261
+  ],
+  "clusters": 56,
+  "hasScenario": true,
+  "trackedObjects": 10
+}

@@ -102,7 +102,30 @@ export interface SubjectFrame {
 export interface ScenarioSubject {
   id: string;
   label?: string;
+  motionClipFile?: string;
   frames: SubjectFrame[];
+}
+
+export interface TrackedObjectFrame {
+  t: number;
+  pos: Vec3;
+  size: Vec3;
+  yawDeg?: number;
+  heldBySubjectId?: string | null;
+}
+
+export interface TrackedObjectClusterGeometry {
+  kind: 'cluster';
+  pointsRel: number[];
+}
+
+export interface TrackedObject {
+  id: string;
+  category: string;
+  label?: string;
+  staticInScan?: boolean;
+  geometry?: TrackedObjectClusterGeometry;
+  frames: TrackedObjectFrame[];
 }
 
 export interface Scenario {
@@ -111,4 +134,5 @@ export interface Scenario {
   handsOrder?: string[];
   occluders: ScenarioOccluder[];
   subjects: ScenarioSubject[];
+  trackedObjects?: TrackedObject[];
 }

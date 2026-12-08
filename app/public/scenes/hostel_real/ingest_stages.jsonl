@@ -1,0 +1,5 @@
+{"stage": "start", "ts": "2026-12-07T13:07:57.448591+00:00", "elapsed_s": 0.0, "video": "/home/h3r0-k1ll3r/Downloads/Kiroween/vault-sightline-shadow/video/6091370112382673520.mp4", "name": "hostel_real", "frames": 24, "max_points": 400000}
+{"stage": "extract", "ts": "2026-12-07T13:08:00.962089+00:00", "elapsed_s": 3.51, "extracted": 127, "picked": 24, "median_sharpness": 486.7}
+{"stage": "vggt", "ts": "2026-12-07T13:08:43.596774+00:00", "elapsed_s": 46.15, "frames": 24, "width": 518, "height": 294, "gpu_mem_peak_mb": 2961}
+{"stage": "align", "ts": "2026-12-07T13:08:45.756319+00:00", "elapsed_s": 48.31, "size": [2.122, 2.6, 2.363], "scale": 1.7725, "basis": "GUESS", "clusters": 5, "inside_pct": 70.8}
+{"stage": "export", "ts": "2026-12-07T13:08:46.073849+00:00", "elapsed_s": 48.63, "out_dir": "/home/h3r0-k1ll3r/Downloads/Kiroween/vault-sightline-shadow/app/public/scenes/hostel_real", "points": 400000, "size": [2.122, 2.6, 2.363]}

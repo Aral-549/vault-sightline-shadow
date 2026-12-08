@@ -1,0 +1,15 @@
+{
+  "id": "polycam_apt",
+  "label": "Polycam Apt",
+  "createdAt": "2026-12-07T15:44:34.706427+00:00",
+  "source": "apartment_lidar_scan_with_polycam.glb",
+  "kind": "lidar_glb",
+  "points": 82756,
+  "size": [
+    4.977,
+    2.835,
+    11.236
+  ],
+  "clusters": 57,
+  "hasScenario": true
+}

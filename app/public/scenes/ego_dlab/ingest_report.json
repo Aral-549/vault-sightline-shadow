@@ -1,0 +1,15 @@
+{
+  "id": "ego_dlab",
+  "label": "Ego Dlab",
+  "createdAt": "2026-12-07T20:15:58.323503+00:00",
+  "source": "recording_20220215_S21_S22_01 (cnb_dlab_0215)",
+  "kind": "egobody_glb",
+  "points": 386534,
+  "size": [
+    7.144,
+    2.5,
+    7.04
+  ],
+  "clusters": 26,
+  "hasScenario": true
+}

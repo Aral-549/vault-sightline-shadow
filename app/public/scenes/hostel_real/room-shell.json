@@ -1,0 +1,254 @@
+{
+  "format": "vault-sightline-shadow room-shell v1",
+  "units": "metres",
+  "frame": "Three.js right-handed, +Y up, floor y=0",
+  "yawConvention": "forward = (-sin(yaw)cos(pitch), sin(pitch), -cos(yaw)cos(pitch)); yaw 0 looks along -Z",
+  "generator": {
+    "script": "scripts/ingest_room.py",
+    "model": "facebook/VGGT-1B",
+    "framesUsed": 24,
+    "pointsKept": 400000,
+    "floorInlierFraction": 0.188,
+    "wallYawAlignDeg": 38.5,
+    "vggtScale": 1.7725
+  },
+  "pointsTransform": {
+    "description": "points.bin is pre-aligned in room space (scale=1, R=I, t=0)",
+    "scale": 1.0,
+    "rotation3x3": [
+      [
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "translation": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "scaleRef": {
+      "method": "Assumed initial camera height 1.35 m above fitted floor. Applied 1.7725x directly into points.bin.",
+      "measuredDoorHeightInCloud": null,
+      "factorApplied": 1.0,
+      "basis": "GUESS"
+    },
+    "scaleUncertainty": "+/-20%",
+    "pointsInsideShellPercent": 70.8
+  },
+  "shell": {
+    "size": [
+      2.122,
+      2.6,
+      2.363
+    ],
+    "min": [
+      0,
+      0,
+      0
+    ],
+    "max": [
+      2.122,
+      2.6,
+      2.363
+    ],
+    "surfaces": {
+      "floor": {
+        "y": 0.0
+      },
+      "ceiling": {
+        "y": 2.6,
+        "basis": "GUESS"
+      }
+    }
+  },
+  "furniture": [
+    {
+      "id": "obj1",
+      "label": "Object 1 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.15 m.",
+      "min": [
+        0.2,
+        0.0,
+        0.8
+      ],
+      "max": [
+        0.4,
+        0.534,
+        1.7
+      ]
+    },
+    {
+      "id": "obj2",
+      "label": "Object 2 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.15 m.",
+      "min": [
+        0.3,
+        0.0,
+        0.3
+      ],
+      "max": [
+        1.1,
+        1.4,
+        0.5
+      ]
+    },
+    {
+      "id": "obj3",
+      "label": "Object 3 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.15 m.",
+      "min": [
+        0.3,
+        0.0,
+        1.8
+      ],
+      "max": [
+        0.7,
+        0.605,
+        2.2
+      ]
+    },
+    {
+      "id": "obj4",
+      "label": "Object 4 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.15 m.",
+      "min": [
+        0.8,
+        0.0,
+        1.7
+      ],
+      "max": [
+        1.0,
+        0.313,
+        2.1
+      ]
+    },
+    {
+      "id": "obj5",
+      "label": "Object 5 (scanned cluster)",
+      "kind": "static",
+      "basis": "SCAN_CLUSTER",
+      "note": "Axis-aligned occlusion box from real scan cluster above 0.15 m.",
+      "min": [
+        1.1,
+        0.0,
+        0.2
+      ],
+      "max": [
+        2.0,
+        1.515,
+        2.2
+      ]
+    }
+  ],
+  "occluders": [],
+  "cameras": [
+    {
+      "id": "cam1",
+      "label": "CAM 01 - near corner",
+      "position": [
+        0.15,
+        2.35,
+        0.15
+      ],
+      "yawDeg": -138.5,
+      "pitchDeg": -48.4,
+      "rollDeg": 0.0,
+      "fovDeg": 62.0,
+      "resolution": [
+        1280,
+        720
+      ],
+      "basis": "GUESS (auto corner mount inside real scan bounds)"
+    },
+    {
+      "id": "cam2",
+      "label": "CAM 02 - far corner",
+      "position": [
+        1.972,
+        2.35,
+        2.213
+      ],
+      "yawDeg": 41.5,
+      "pitchDeg": -48.4,
+      "rollDeg": 0.0,
+      "fovDeg": 62.0,
+      "resolution": [
+        1280,
+        720
+      ],
+      "basis": "GUESS (auto corner mount inside real scan bounds)"
+    }
+  ],
+  "walkableFloor": {
+    "outer": [
+      [
+        0.25,
+        0.25
+      ],
+      [
+        1.8719999999999999,
+        0.25
+      ],
+      [
+        1.8719999999999999,
+        2.113
+      ],
+      [
+        0.25,
+        2.113
+      ]
+    ],
+    "holesRectXZ": [
+      [
+        0.25,
+        0.65,
+        0.55,
+        1.85
+      ],
+      [
+        0.25,
+        0.25,
+        1.25,
+        0.65
+      ],
+      [
+        0.25,
+        1.65,
+        0.85,
+        2.113
+      ],
+      [
+        0.65,
+        1.55,
+        1.15,
+        2.113
+      ],
+      [
+        0.95,
+        0.25,
+        1.872,
+        2.113
+      ]
+    ],
+    "basis": "derived from real height-map clusters"
+  }
+}

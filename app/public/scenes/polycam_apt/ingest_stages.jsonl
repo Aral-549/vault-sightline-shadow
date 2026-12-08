@@ -1,0 +1,2 @@
+{"stage": "start", "ts": "2026-12-07T15:44:33.264294+00:00", "elapsed_s": 0.0, "scan": "/home/h3r0-k1ll3r/Downloads/Kiroween/video/apartment_lidar_scan_with_polycam.glb", "name": "polycam_apt", "scale": 1.0}
+{"stage": "export", "ts": "2026-12-07T15:44:34.706869+00:00", "elapsed_s": 1.44, "out_dir": "/home/h3r0-k1ll3r/Downloads/Kiroween/vault-sightline-shadow/app/public/scenes/polycam_apt", "glb_bytes": 8723204, "size": [4.977, 2.835, 11.236], "clusters": 57}

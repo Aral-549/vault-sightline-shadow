@@ -16,6 +16,12 @@ They do not use the real scan. Numbers were computed by hand and re-checked afte
 | CON-SCALE | scale-guard.md | refuse on scale mismatch | all |
 | CON-RUN | run-scenario.md | `runScenario`, loaders (data names to contract names) | mode 2 |
 | CON-PEEL | peel-state-machine.md | CCTV lock, peel, return | mode 1 |
+| CON-HUMAN | human-sightline.md | dummy collision walk, dummy CCTV check, person-to-person sightline | dummy + POV |
+| CON-UX | detroit-ux.md | Detroit dotted/Fresnel outline shader, peel timeline scrub, POV HUD | app |
+| CON-INGEST | video-ingest.md | real video -> 3D room scan & CCTV 3D tracks, truthful scan viewer | scripts + app |
+| CON-LIDAR | lidar-pipeline.md | mandatory pre-made 3D LiDAR/EgoBody scan + CCTV/mocap + clean HUD | scripts + app |
+| CON-FORENSICS | detroit-forensics-v2.md | Free fly camera, blue scan mode, outer-contour multi-color people, multi-class object tracking | engine + scripts + app |
+| CON-RECON3D | reconstruction-3d-v3.md | Full-body 3D human motion tracks, projective footage look, and non-box 3D object clusters | engine + scripts + app |
 
 `CHANGELOG.md` lists every review finding and what was changed. `reports/contract-fix-3.md` maps review 1 findings (F1 to F21) to cases.
 

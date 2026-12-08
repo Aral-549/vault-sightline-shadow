@@ -1,0 +1,19 @@
+{"stage": "start", "t": 0.1, "gpu": "NVIDIA GeForce RTX 2050", "torch": "2.3.1+cu121", "args": {"frames": 30, "steps": 7000, "scale": 2, "points": 200000}, "gpu_mem_peak_mb": 0}
+{"stage": "pick", "t": 1.2, "n": 30, "files": ["f_0004.jpg", "f_0006.jpg", "f_0011.jpg", "f_0016.jpg", "f_0019.jpg", "f_0021.jpg", "f_0028.jpg", "f_0031.jpg", "f_0036.jpg", "f_0040.jpg", "f_0044.jpg", "f_0046.jpg", "f_0052.jpg", "f_0053.jpg", "f_0060.jpg", "f_0061.jpg", "f_0067.jpg", "f_0069.jpg", "f_0073.jpg", "f_0080.jpg", "f_0081.jpg", "f_0085.jpg", "f_0089.jpg", "f_0090.jpg", "f_0094.jpg", "f_0098.jpg", "f_0101.jpg", "f_0102.jpg", "f_0107.jpg", "f_0108.jpg"], "gpu_mem_peak_mb": 0}
+{"stage": "vggt", "t": 44.6, "H": 294, "W": 518, "n": 30, "gpu_mem_peak_mb": 3140}
+{"stage": "points", "t": 44.9, "kept": 200000, "conf_threshold": 1.5980026721954346, "gpu_mem_peak_mb": 3140}
+{"stage": "train", "t": 48.8, "step": 0, "loss": 0.1286, "gaussians": 200000, "gpu_mem_peak_mb": 3140}
+{"stage": "train", "t": 58.1, "step": 500, "loss": 0.0474, "gaussians": 200000, "gpu_mem_peak_mb": 3140}
+{"stage": "train", "t": 68.9, "step": 1000, "loss": 0.0196, "gaussians": 237787, "gpu_mem_peak_mb": 3140}
+{"stage": "train", "t": 81.4, "step": 1500, "loss": 0.0516, "gaussians": 284505, "gpu_mem_peak_mb": 3140}
+{"stage": "train", "t": 95.3, "step": 2000, "loss": 0.0336, "gaussians": 334272, "gpu_mem_peak_mb": 3140}
+{"stage": "train", "t": 110.8, "step": 2500, "loss": 0.1939, "gaussians": 386743, "gpu_mem_peak_mb": 3140}
+{"stage": "train", "t": 127.8, "step": 3000, "loss": 0.1527, "gaussians": 438756, "gpu_mem_peak_mb": 3140}
+{"stage": "train", "t": 151.2, "step": 3500, "loss": 0.0483, "gaussians": 468484, "gpu_mem_peak_mb": 3140}
+{"stage": "train", "t": 175.2, "step": 4000, "loss": 0.042, "gaussians": 515385, "gpu_mem_peak_mb": 3140}
+{"stage": "train", "t": 200.0, "step": 4500, "loss": 0.0445, "gaussians": 525378, "gpu_mem_peak_mb": 3140}
+{"stage": "train", "t": 224.8, "step": 5000, "loss": 0.0367, "gaussians": 525378, "gpu_mem_peak_mb": 3140}
+{"stage": "train", "t": 249.9, "step": 5500, "loss": 0.0205, "gaussians": 525378, "gpu_mem_peak_mb": 3140}
+{"stage": "train", "t": 275.1, "step": 6000, "loss": 0.0197, "gaussians": 525378, "gpu_mem_peak_mb": 3140}
+{"stage": "train", "t": 300.5, "step": 6500, "loss": 0.0304, "gaussians": 525378, "gpu_mem_peak_mb": 3140}
+{"stage": "done", "t": 328.2, "frames_with_poses": 30, "gaussians": 525378, "steps": 7000, "scale": 2, "final_l1": 0.0425, "seconds": 328, "gpu_mem_peak_mb": 3140}
