@@ -1,0 +1,91 @@
+[
+  {
+    "id": "sentry_room",
+    "label": "Sentry4D Polycam (4 Cams)",
+    "source": "Sentry4D-CV/room.glb",
+    "kind": "lidar_glb",
+    "points": 269658,
+    "size": [
+      4.8,
+      3.13,
+      13.55
+    ],
+    "clusters": 56,
+    "hasScenario": true,
+    "trackedObjects": 10
+  },
+  {
+    "id": "polycam_apt",
+    "label": "Polycam Apt",
+    "createdAt": "2026-12-07T15:44:34.706427+00:00",
+    "source": "apartment_lidar_scan_with_polycam.glb",
+    "kind": "lidar_glb",
+    "points": 82756,
+    "size": [
+      4.977,
+      2.835,
+      11.236
+    ],
+    "clusters": 57,
+    "hasScenario": true
+  },
+  {
+    "id": "smartspaces_lab",
+    "label": "SmartSpaces Lab_000 (4 Cams)",
+    "source": "nvidia/PhysicalAI-SmartSpaces/val/Lab_000",
+    "kind": "smartspaces_vggt",
+    "points": 288999,
+    "size": [
+      7.15,
+      5.9,
+      12.261
+    ],
+    "clusters": 56,
+    "hasScenario": true,
+    "trackedObjects": 10
+  },
+  {
+    "id": "ego_dlab",
+    "label": "Ego Dlab",
+    "createdAt": "2026-12-07T20:15:58.323503+00:00",
+    "source": "recording_20220215_S21_S22_01 (cnb_dlab_0215)",
+    "kind": "egobody_glb",
+    "points": 386534,
+    "size": [
+      7.144,
+      2.5,
+      7.04
+    ],
+    "clusters": 26,
+    "hasScenario": true
+  },
+  {
+    "id": "ego_seminar",
+    "label": "Ego Seminar",
+    "createdAt": "2026-12-07T20:15:47.243000+00:00",
+    "source": "recording_20220315_S21_S30_05 (seminar_g110_0315)",
+    "kind": "egobody_glb",
+    "points": 681203,
+    "size": [
+      7.1,
+      2.64,
+      7.37
+    ],
+    "clusters": 91,
+    "hasScenario": true
+  },
+  {
+    "id": "hostel_real",
+    "label": "Hostel Real",
+    "createdAt": "2026-12-07T13:08:46.072586+00:00",
+    "video": "6091370112382673520.mp4",
+    "points": 400000,
+    "size": [
+      2.122,
+      2.6,
+      2.363
+    ],
+    "clusters": 5,
+    "hasScenario": false
+  }
+]

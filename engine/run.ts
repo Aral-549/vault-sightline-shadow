@@ -101,6 +101,16 @@ export function loadScenario(input: Json): Scenario {
   const json = clone(input);
   if (!isObj(json)) throw new EngineError('SAMPLES_INVALID', 'scenario is not an object');
   const subjects = listOf(json.subjects, 'SUBJECT_INVALID', 'subjects');
+  const trackedObjects = json.trackedObjects !== undefined
+    ? listOf(json.trackedObjects, 'SUBJECT_INVALID', 'trackedObjects').map((o: Json) => ({
+        id: o.id,
+        category: o.category,
+        label: o.label,
+        ...(o.staticInScan !== undefined ? { staticInScan: o.staticInScan } : {}),
+        ...(o.geometry !== undefined ? { geometry: o.geometry } : {}),
+        frames: o.frames ?? [],
+      }))
+    : undefined;
   return {
     hz: json.hz,
     scaleRef: json.scaleRef,
@@ -113,7 +123,13 @@ export function loadScenario(input: Json): Scenario {
         keyframes: o.keyframes,
       }),
     ),
-    subjects: subjects.map((s: Json) => ({ id: s.id, label: s.label, frames: s.frames ?? [] })),
+    subjects: subjects.map((s: Json) => ({
+      id: s.id,
+      label: s.label,
+      ...(s.motionClipFile !== undefined ? { motionClipFile: s.motionClipFile } : {}),
+      frames: s.frames ?? [],
+    })),
+    ...(trackedObjects !== undefined ? { trackedObjects } : {}),
   };
 }
 

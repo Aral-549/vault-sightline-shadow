@@ -1,0 +1,7 @@
+{"stage": "start", "ts": "2026-12-07T21:20:34.804262+00:00", "elapsed_s": 0.0, "video": "/home/h3r0-k1ll3r/Downloads/Kiroween/video/mixkit-two-thieves-recorded-on-a-security-camera-31372-full-hd.mp4", "cam_id": "cam1", "fps": 10, "score_thr": 0.7}
+{"stage": "model_loaded", "ts": "2026-12-07T21:20:36.098185+00:00", "elapsed_s": 1.29, "device": "cuda", "src_fps": 24.0, "size": [1920, 1080], "duration": 21.46, "track_objects": true}
+{"stage": "detect", "ts": "2026-12-07T21:23:21.563544+00:00", "elapsed_s": 166.76, "sampled_frames": 215, "detections": 357, "object_detections": 1106, "dropped_parallel": 0}
+{"stage": "poses_3d", "ts": "2026-12-07T21:25:09.696315+00:00", "elapsed_s": 274.89, "subjects": 6}
+{"stage": "masks_sam2", "ts": "2026-12-07T21:31:14.468823+00:00", "elapsed_s": 639.66, "cam_id": "cam1"}
+{"stage": "objects_3d", "ts": "2026-12-07T21:31:15.368996+00:00", "elapsed_s": 640.56, "refined": 8}
+{"stage": "export", "ts": "2026-12-07T21:31:15.396439+00:00", "elapsed_s": 640.59, "subjects": 6, "tracked_objects": 8, "total_frames": 347, "out": "app/public/scenes/polycam_apt/scenario.json"}

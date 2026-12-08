@@ -1,0 +1,7 @@
+{"stage": "smartspaces_start", "ts": "2026-12-07T20:42:59.316572+00:00", "elapsed_s": 0.0, "scene_id": "Lab_000", "split": "val", "name": "smartspaces_lab"}
+{"stage": "vggt", "ts": "2026-12-07T20:43:36.436194+00:00", "elapsed_s": 37.12, "frames": 8, "width": 518, "height": 294, "gpu_mem_peak_mb": 2468}
+{"stage": "umeyama_align", "ts": "2026-12-07T20:43:36.465472+00:00", "elapsed_s": 37.15, "scale": 6.9698, "rms_cam_m": 0.017}
+{"stage": "poses_3d", "ts": "2026-12-07T20:49:49.915930+00:00", "elapsed_s": 410.6, "subjects": 3}
+{"stage": "masks_sam2", "ts": "2026-12-07T20:59:24.610140+00:00", "elapsed_s": 985.3, "cameras": 4}
+{"stage": "objects_3d", "ts": "2026-12-07T20:59:24.770890+00:00", "elapsed_s": 985.45, "refined": 10}
+{"stage": "smartspaces_export", "ts": "2026-12-07T20:59:24.816818+00:00", "elapsed_s": 985.5, "cameras": 4, "subjects": 3, "tracked_objects": 10}

@@ -8,3 +8,5 @@ export * from './coverage';
 export * from './scale';
 export * from './peel';
 export * from './run';
+export * from './humanSightline';
+export * from './trackedObjects';

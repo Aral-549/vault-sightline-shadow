@@ -155,3 +155,17 @@ Source of every entry: `reports/adversarial-1.md` (found by the adversarial pass
 - **Stage/module:** CON-RUN span and event times.
 - **Regression case added:** `tests/golden/run-scenario.test.ts` CON-RUN #13g (within 1e-9 of 2000, finite).
 - **Status:** open
+
+## 2026-12-07 -- UI-1: Subject head spins/drifts continuously while paused + thin Fresnel outline invisible against bright backgrounds
+- **Symptom:** Observed mannequins' heads kept turning/bobbing when timeline was paused, and single-pass Fresnel silhouettes disappeared at medium distance or over bright blue wireframe surfaces.
+- **Root cause:** (1) `SubjectLayer.tsx` read `bones.head.getWorldQuaternion()` every `useFrame` without restoring rest pose when `mixer.update(0)` skipped track evaluation, feeding each frame's offset back onto itself; single-frame KeypointRCNN nose jitter also caused +/-35 deg head flips in `ingest_cctv.py`. (2) Single Fresnel rim fell below 1 px on limbs at room scale, and a naive `BackSide` hull without hardware stencil (`stencilWrite: true` + `stencilWriteMask: 0x00`) either occluded behind walls or filled the body interior.
+- **Stage/module:** app renderer (`App.tsx`, `DetroitMaterial.ts`, `SubjectLayer.tsx`, `Room.tsx`, `TrackedObjectsLayer.tsx`) and `scripts/ingest_cctv.py`.
+- **Regression case added:** `tests/golden/tracked-objects.test.ts` (6 tests) + 5-frame head yaw smoothing + Playwright headless check (`maxDeltaPaused: 0`, `consoleErrors: []`, `pageErrors: []`, inspected across `sentry_room`, `polycam_apt`, `ego_seminar`, `smartspaces_lab`).
+- **Status:** fixed. Evidence: `npm run typecheck`, `npm run test:golden`, `npm run smoke`, `cd app && npm run build`, and Playwright Chromium verification.
+
+## 2026-12-08 -- RECON-1: Projective footage fell back to clay silhouette on upside-down/tilted cameras and unverified SAM 2 prompts
+- **Symptom:** In `3D + Line` and `3D Footage` modes (`sentry_room`, `polycam_apt`, `smartspaces_lab`), subjects rendered mostly fallback slate-blue clay (`baseCol`), while SAM 2.1 Tiny masked closet doors, concrete pillars, ceiling tiles, or room floors instead of walking humans.
+- **Root cause:** (1) `cv2.VideoCapture` in `pose_extract.py` and `sam2_track.py` ignored `CAP_PROP_ORIENTATION_META` (`-180` deg on `Sentry4D-CV/public/videos/Jason_cam_01.mov`). (2) `sam2_track.py` prompted SAM 2 on raw 3D projections at `fi=0` without verifying real humans, and scaled by proxy video dimensions instead of `cam["resolution"]`. (3) Raw Sentry4D camera roll (`6.4..12.6 deg`) was zeroed for `CON-CAM` (`rollDeg = 0`) without preserving optical `projRollDeg` in `FootageMaterial.ts` / `_camera_extrinsic_world_to_cv`, while `dilate(3x3)` + `smoothstep(0.25, 0.65)` pulled background floor halos onto narrow silhouettes. (4) Off-DOM `<video>` seeks dropped `readyState` to `1` without forcing texture refresh on `seeked`.
+- **Stage/module:** ingestion (`scripts/pose_retarget.py`, `scripts/pose_extract.py`, `scripts/sam2_track.py`, `scripts/ingest_sentry.py`) and renderer (`app/src/store.ts`, `app/src/FootageMaterial.ts`).
+- **Regression case added:** `tests/golden/tracked-objects.test.ts` (CON-RECON3D cases, 8/8 passing) + Python projection/rotation/IoU adversarial probes + Playwright Chromium synced verification (`sentry_hybrid3.png`, `sentry_footage3.png`, `poly_hybrid3.png`, `smart_wire3.png`, `maxDeltaPaused: 0`, `consoleErrors: []`, `pageErrors: []`).
+- **Status:** fixed. Evidence: all 10 golden suites (`339/339`) and `smoke` + Vite build + Playwright visual verification pass.

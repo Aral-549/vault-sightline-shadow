@@ -1,0 +1,15 @@
+{
+  "id": "ego_seminar",
+  "label": "Ego Seminar",
+  "createdAt": "2026-12-07T20:15:47.243000+00:00",
+  "source": "recording_20220315_S21_S30_05 (seminar_g110_0315)",
+  "kind": "egobody_glb",
+  "points": 681203,
+  "size": [
+    7.1,
+    2.64,
+    7.37
+  ],
+  "clusters": 91,
+  "hasScenario": true
+}

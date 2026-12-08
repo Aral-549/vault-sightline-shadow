@@ -1,0 +1,15 @@
+{
+  "id": "sentry_room",
+  "label": "Sentry4D Polycam (4 Cams)",
+  "source": "Sentry4D-CV/room.glb",
+  "kind": "lidar_glb",
+  "points": 269658,
+  "size": [
+    4.8,
+    3.13,
+    13.55
+  ],
+  "clusters": 56,
+  "hasScenario": true,
+  "trackedObjects": 10
+}

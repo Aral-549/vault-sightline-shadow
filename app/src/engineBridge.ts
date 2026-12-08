@@ -1,9 +1,11 @@
 // The one place the app talks to engine/. Everything here only converts data and calls engine functions.
 // No visibility rule is written here. An engine error is kept as an error: it is never shown as "not visible" or "0 %".
 import {
-  EngineError, checkPlacement, computeCoverage, insideAnyProxy, loadScenario, loadScene, occluderProxy,
-  pointStatePrepared, prepareProxies, runScenario, validateCameras,
-  type CoverageResult, type GapEvent, type OrientedProxy, type PreparedProxy, type RunResult, type Scenario, type Scene,
+  EngineError, checkPlacement, computeCoverage, evaluateHumanSightline, insideAnyProxy, loadScenario, loadScene,
+  observeObjectsAt, occluderProxy, pointStatePrepared, prepareProxies, probeDummyCctv, runScenario, stepDummyPos, validateCameras,
+  type CoverageResult, type GapEvent, type HumanObserver, type HumanSightlineResult, type HumanTarget,
+  type ObservedResult, type OrientedProxy, type PreparedProxy, type RunResult, type Scenario, type Scene,
+  type StepDummyResult, type TrackedObject, type TrackedObjectState,
 } from '@engine';
 
 type Vec3 = [number, number, number];
@@ -48,6 +50,19 @@ export type SubjectState =
   | { kind: 'seen'; head: boolean; torso: boolean; handsSeen: [boolean, boolean] }
   | { kind: 'unseen'; pin: Vec3 | null }
   | { kind: 'absent' };
+
+export interface SubjectPose {
+  observed: boolean;
+  headSeen: boolean;
+  torsoSeen: boolean;
+  handsSeen: boolean[];
+  floorPos: Vec3;
+  headYawDeg: number;
+  headPitchDeg: number;
+  handsWorld: Vec3[];
+}
+
+export type { HumanObserver, HumanSightlineResult, HumanTarget, ObservedResult, StepDummyResult, TrackedObject, TrackedObjectState };
 
 const HATCH = Math.round(0.25 / CELL);   // hatch period stays 0.25 m whatever the cell size
 const cells = (len: number) => Math.max(1, Math.round(len / CELL));
@@ -158,6 +173,73 @@ export class EngineModel {
   /** Coverage at the door pose of tMs (CON-COV, 0.25 m grid). Throws EngineError. */
   coverage(tMs: number): CoverageResult {
     return computeCoverage({ ...this.scene, proxies: [...this.scene.proxies, ...this.posedOccluders(tMs)] });
+  }
+
+  /** Walk/clamp the Probe Dummy on the floor against shell + proxies at tMs (CON-HUMAN). */
+  stepDummy(pos: Vec3, deltaXZ: [number, number], tMs: number, radius?: number): StepDummyResult {
+    const proxies = [...this.scene.proxies, ...this.posedOccluders(tMs)];
+    return stepDummyPos({ shell: this.scene.shell, proxies }, pos, deltaXZ, radius);
+  }
+
+  /** Evaluate fixed CCTV visibility of the Probe Dummy at tMs (CON-HUMAN / CON-OBS). */
+  probeDummy(pos: Vec3, yawDeg: number, tMs: number): ObservedResult {
+    const proxies = [...this.scene.proxies, ...this.posedOccluders(tMs)];
+    return probeDummyCctv({ shell: this.scene.shell, proxies }, this.cams, { floorPos: pos, yawDeg });
+  }
+
+  /** Evaluate person-to-person sightline at tMs (CON-HUMAN). */
+  humanSightline(observer: HumanObserver, target: HumanTarget, tMs: number): HumanSightlineResult {
+    const proxies = [...this.scene.proxies, ...this.posedOccluders(tMs)];
+    return evaluateHumanSightline({ shell: this.scene.shell, proxies }, observer, target);
+  }
+
+  /** Tracked open-vocabulary objects at tMs (CON-FORENSICS). */
+  trackedObjects(): TrackedObject[] {
+    return this.scenario?.trackedObjects ?? [];
+  }
+
+  objectsAt(tMs: number): TrackedObjectState[] {
+    const objs = this.trackedObjects();
+    if (!objs.length) return [];
+    const proxies = [...this.scene.proxies, ...this.posedOccluders(tMs)];
+    return observeObjectsAt({ shell: this.scene.shell, proxies }, this.cams, objs, tMs);
+  }
+
+  /** Subject pose and CCTV-observed flags at tSec (interpolated between observed adjacent samples). */
+  subjectPoseAt(id: string, tSec: number): SubjectPose | null {
+    const subj = this.scenario?.subjects.find((s) => s.id === id);
+    if (!subj || !subj.frames.length) return null;
+    const st = this.subjectState(id, tSec);
+    if (st.kind === 'absent') return null;
+
+    const frames = subj.frames;
+    let i = 1;
+    while (i < frames.length - 1 && frames[i].t < tSec) i++;
+    const i1 = Math.max(0, i - 1), i2 = Math.min(frames.length - 1, i);
+    const f1 = frames[i1], f2 = frames[i2];
+    const span = f2.t - f1.t;
+    const u = span > 1e-6 ? Math.min(1, Math.max(0, (tSec - f1.t) / span)) : 0;
+    const lerp = (a: number, b: number) => a + (b - a) * u;
+    const lerpV3 = (a: Vec3, b: Vec3): Vec3 => [lerp(a[0], b[0]), lerp(a[1], b[1]), lerp(a[2], b[2])];
+    const wrapDeg = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
+    const num = (f: typeof f1, k: string, fb: number) => (typeof f[k] === 'number' ? (f[k] as number) : fb);
+
+    const hy1 = num(f1, 'headYawDeg', num(f1, 'headingDeg', 0));
+    const hy2 = num(f2, 'headYawDeg', num(f2, 'headingDeg', 0));
+    const hp1 = num(f1, 'headPitchDeg', 0);
+    const hp2 = num(f2, 'headPitchDeg', 0);
+
+    const handsWorld = f1.handsWorld.map((h1, idx) => lerpV3(h1, f2.handsWorld[idx] ?? h1));
+    return {
+      observed: st.kind === 'seen',
+      headSeen: st.kind === 'seen' ? st.head : false,
+      torsoSeen: st.kind === 'seen' ? st.torso : false,
+      handsSeen: st.kind === 'seen' ? [...st.handsSeen] : f1.handsWorld.map(() => false),
+      floorPos: lerpV3(f1.floorPos, f2.floorPos),
+      headYawDeg: hy1 + wrapDeg(hy2 - hy1) * u,
+      headPitchDeg: lerp(hp1, hp2),
+      handsWorld,
+    };
   }
 
   private makeSurfaces(): Surface[] {
